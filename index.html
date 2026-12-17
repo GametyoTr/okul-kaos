@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Okul Kaos Mini</title>
+<style>
+  body { margin:0; background:#1d2330; overflow:hidden; touch-action:none; font-family:sans-serif; color:#fff; }
+  canvas { display:block; }
+  #hud { position:fixed; top:8px; left:10px; font-size:16px; text-shadow:0 0 4px #000; pointer-events:none; }
+</style>
+</head>
+<body>
+<div id="hud"></div>
+<canvas id="c"></canvas>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const s = io();
+const c = document.getElementById("c"), g = c.getContext("2d"), hud = document.getElementById("hud");
+function resize() { c.width = innerWidth; c.height = innerHeight; }
+resize(); addEventListener("resize", resize);
+
+const name = (prompt("Adın?") || "Oyuncu").slice(0, 12);
+s.emit("join", name);
+
+let players = {}, me = null;
+let pos = { x: 400, y: 300 };
+s.on("state", (p) => { players = p; me = p[s.id]; });
+
+function scale() { return Math.min(c.width / 1200, c.height / 800); }
+function toWorld(px, py) { const k = scale(); return { x: (px - c.width/2) / k + 600, y: (py - c.height/2) / k + 400 }; }
+
+const keys = {};
+addEventListener("keydown", (e) => keys[e.key] = true);
+addEventListener("keyup", (e) => keys[e.key] = false);
+addEventListener("keydown", (e) => { if (e.key === " ") nearestHit(); });
+
+let drag = null;
+c.addEventListener("touchstart", (e) => {
+  const t = e.touches[0];
+  drag = { sx: t.clientX, sy: t.clientY, dx: 0, dy: 0, moved: false };
+  e.preventDefault();
+}, { passive: false });
+c.addEventListener("touchmove", (e) => {
+  if (!drag) return;
+  const t = e.touches[0];
+  drag.dx = t.clientX - drag.sx; drag.dy = t.clientY - drag.sy;
+  if (Math.hypot(drag.dx, drag.dy) > 10) drag.moved = true;
+  e.preventDefault();
+}, { passive: false });
+c.addEventListener("touchend", (e) => {
+  if (drag && !drag.moved) tap(drag.sx, drag.sy);
+  drag = null;
+  e.preventDefault();
+}, { passive: false });
+c.addEventListener("click", (e) => tap(e.clientX, e.clientY));
+
+function tap(px, py) {
+  if (!me) return;
+  const w = toWorld(px, py);
+  let best = null, bd = 60;
+  for (const id in players) {
+    if (id === s.id) continue;
+    const p = players[id];
+    const d = Math.hypot(p.x - w.x, p.y - w.y);
+    if (d < bd) { bd = d; best = id; }
+  }
+  if (best) s.emit("hit", best);
+}
+function nearestHit() {
+  if (!me) return;
+  let best = null, bd = 70;
+  for (const id in players) {
+    if (id === s.id) continue;
+    const p = players[id];
+    const d = Math.hypot(p.x - pos.x, p.y - pos.y);
+    if (d < bd) { bd = d; best = id; }
+  }
+  if (best) s.emit("hit", best);
+}
+
+setInterval(() => {
+  let vx = 0, vy = 0;
+  if (drag && drag.moved) { vx = Math.max(-1, Math.min(1, drag.dx / 60)); vy = Math.max(-1, Math.min(1, drag.dy / 60)); }
+  if (keys.ArrowLeft || keys.a) vx = -1;
+  if (keys.ArrowRight || keys.d) vx = 1;
+  if (keys.ArrowUp || keys.w) vy = -1;
+  if (keys.ArrowDown || keys.s) vy = 1;
+  pos.x = Math.max(0, Math.min(1200, pos.x + vx * 5));
+  pos.y = Math.max(0, Math.min(800, pos.y + vy * 5));
+  s.emit("move", pos);
+}, 40);
+
+function draw() {
+  g.fillStyle = "#1d2330"; g.fillRect(0, 0, c.width, c.height);
+  const k = scale();
+  g.save();
+  g.translate(c.width/2, c.height/2);
+  g.scale(k, k);
+  g.translate(-600, -400);
+  g.fillStyle = "#2c3548"; g.fillRect(0, 0, 1200, 800);
+  g.strokeStyle = "#3a4560";
+  for (let x = 0; x <= 1200; x += 100) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 800); g.stroke(); }
+  for (let y = 0; y <= 800; y += 100) { g.beginPath(); g.moveTo(0, y); g.lineTo(1200, y); g.stroke(); }
+  for (const id in players) {
+    const p = players[id];
+    g.fillStyle = p.color;
+    g.beginPath(); g.arc(p.x, p.y, 22, 0, Math.PI*2); g.fill();
+    if (id === s.id) { g.strokeStyle = "#fff"; g.lineWidth = 3; g.stroke(); }
+    g.fillStyle = "#fff"; g.font = "bold 14px sans-serif"; g.textAlign = "center";
+    g.fillText(p.name, p.x, p.y - 30);
+    g.fillStyle = "#333"; g.fillRect(p.x-24, p.y+28, 48, 6);
+    g.fillStyle = "#e74c3c"; g.fillRect(p.x-24, p.y+28, 48*(p.hp/100), 6);
+  }
+  g.restore();
+  if (me) hud.textContent = `$${me.cash}   Can: ${me.hp}`;
+  if (drag && drag.moved) {
+    g.fillStyle = "rgba(255,255,255,0.25)";
+    g.beginPath(); g.arc(drag.sx, drag.sy, 50, 0, Math.PI*2); g.fill();
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
