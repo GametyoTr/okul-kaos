@@ -3,124 +3,246 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Okul Kaos Mini</title>
+<title>Okul Kaos Mini 3D</title>
 <style>
-  body { margin:0; background:#1d2330; overflow:hidden; touch-action:none; font-family:sans-serif; color:#fff; }
+  body { margin:0; overflow:hidden; background:#1d2330; font-family:sans-serif; color:#fff; touch-action:none; }
   canvas { display:block; }
-  #hud { position:fixed; top:8px; left:10px; font-size:16px; text-shadow:0 0 4px #000; pointer-events:none; }
+  #hud { position:fixed; top:8px; left:8px; text-shadow:0 0 4px #000; font-size:15px; line-height:1.5; pointer-events:none; }
+  #news { position:fixed; top:38%; width:100%; text-align:center; font-weight:bold; font-size:18px; text-shadow:0 0 6px #000; pointer-events:none; }
+  #flash { position:fixed; inset:0; background:rgba(0,0,0,0); pointer-events:none; transition:background .2s; }
+  #shop { position:fixed; right:8px; top:8px; display:flex; flex-direction:column; gap:6px; }
+  #shop button { padding:8px 10px; border:0; border-radius:6px; background:#2d8f4e; color:#fff; font-size:14px; }
+  #chatlog { position:fixed; bottom:52px; left:8px; width:60%; font-size:13px; text-shadow:0 0 3px #000; pointer-events:none; }
+  #bar { position:fixed; bottom:0; left:0; right:0; display:flex; }
+  #msg { flex:1; padding:12px; border:0; font-size:15px; }
+  #send { padding:12px 16px; border:0; background:#3a7bd5; color:#fff; font-size:15px; }
 </style>
 </head>
 <body>
 <div id="hud"></div>
-<canvas id="c"></canvas>
+<div id="news"></div>
+<div id="flash"></div>
+<div id="shop">
+  <button onclick="buy('speed')">Hız +1 (200$)</button>
+  <button onclick="buy('heal')">Can yenile (100$)</button>
+</div>
+<div id="chatlog"></div>
+<div id="bar"><input id="msg" placeholder="Mesaj yaz..."><button id="send" onclick="sendChat()">Gönder</button></div>
+
 <script src="/socket.io/socket.io.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const s = io();
-const c = document.getElementById("c"), g = c.getContext("2d"), hud = document.getElementById("hud");
-function resize() { c.width = innerWidth; c.height = innerHeight; }
-resize(); addEventListener("resize", resize);
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const myName = (prompt("Adın?") || "Oyuncu").slice(0, 12);
+s.emit("join", myName);
 
-const name = (prompt("Adın?") || "Oyuncu").slice(0, 12);
-s.emit("join", name);
+// ---- 3D sahne ----
+const W = 60, H = 40;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1d2330);
+scene.fog = new THREE.Fog(0x1d2330, 35, 80);
+const cam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 200);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+addEventListener("resize", () => {
+  cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
 
-let players = {}, me = null;
-let pos = { x: 400, y: 300 };
-s.on("state", (p) => { players = p; me = p[s.id]; });
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 0.6);
+sun.position.set(10, 20, 10); scene.add(sun);
 
-function scale() { return Math.min(c.width / 1200, c.height / 800); }
-function toWorld(px, py) { const k = scale(); return { x: (px - c.width/2) / k + 600, y: (py - c.height/2) / k + 400 }; }
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshLambertMaterial({ color: 0x8a94a8 }));
+floor.rotation.x = -Math.PI / 2; floor.position.set(W / 2, 0, H / 2); scene.add(floor);
+const grid = new THREE.GridHelper(W, W, 0x555f75, 0x6b7a8f);
+grid.position.set(W / 2, 0.01, H / 2); scene.add(grid);
+
+function box(x, y, z, w, h, d, color) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color }));
+  m.position.set(x, y, z); scene.add(m);
+}
+box(W / 2, 1.5, -0.3, W, 3, 0.6, 0x3d4658);
+box(W / 2, 1.5, H + 0.3, W, 3, 0.6, 0x3d4658);
+box(-0.3, 1.5, H / 2, 0.6, 3, H, 0x3d4658);
+box(W + 0.3, 1.5, H / 2, 0.6, 3, H, 0x3d4658);
+for (let x = 3; x < W - 2; x += 5) {
+  box(x, 1.5, 0.2, 2, 3, 0.4, 0x7a8ba3);
+  box(x, 1.5, H - 0.2, 2, 3, 0.4, 0x7a8ba3);
+}
+
+// ---- Oyuncu görselleri ----
+const meshes = {};
+function labelSprite(text) {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 64;
+  const x = c.getContext("2d");
+  x.font = "bold 36px sans-serif"; x.textAlign = "center"; x.fillStyle = "#fff";
+  x.shadowColor = "#000"; x.shadowBlur = 6; x.fillText(text, 128, 44);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+  sp.scale.set(2.2, 0.55, 1); return sp;
+}
+function barSprite(color) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ color }));
+  sp.scale.set(1.2, 0.14, 1); return sp;
+}
+function makeAvatar(p) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 1.2, 14), new THREE.MeshLambertMaterial({ color: p.color }));
+  body.position.y = 0.6;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 12), new THREE.MeshLambertMaterial({ color: 0xffd7a8 }));
+  head.position.y = 1.5;
+  g.add(body, head);
+  const label = labelSprite(p.name); label.position.y = 2.2; g.add(label);
+  const bg = barSprite(0x333333); bg.position.y = 1.85; g.add(bg);
+  const fg = barSprite(0x2ecc71); fg.position.y = 1.85; g.add(fg);
+  scene.add(g);
+  return { g, fg };
+}
+
+// ---- Durum ----
+let players = {}, bountyId = null, me = null, pos = null, shake = 0;
+
+s.on("state", ({ players: pl, bounty }) => {
+  players = pl; bountyId = bounty; me = pl[s.id];
+  if (me && !pos) pos = { x: me.x, z: me.z };
+  if (me && pos && Math.hypot(pos.x - me.x, pos.z - me.z) > 4) pos = { x: me.x, z: me.z };
+  for (const id in pl) {
+    const p = pl[id];
+    if (!meshes[id]) meshes[id] = makeAvatar(p);
+    meshes[id].g.position.set(p.x, 0, p.z);
+    const r = Math.max(0, p.hp / 100);
+    meshes[id].fg.scale.x = 1.2 * Math.max(0.001, r);
+    meshes[id].fg.position.x = -0.6 * (1 - r);
+  }
+  for (const id in meshes) if (!pl[id]) { scene.remove(meshes[id].g); delete meshes[id]; }
+  updateHud();
+});
+
+function updateHud() {
+  if (!me) return;
+  const b = bountyId && players[bountyId] ? players[bountyId].name : "yok";
+  $("hud").innerHTML = `Para: ${me.cash}$ &nbsp; Can: ${me.hp} &nbsp; Hız: x${me.speed}<br>Kafa avı: ${b}`;
+}
+
+// ---- Bildirimler ----
+function news(t) {
+  const n = $("news"); n.textContent = t;
+  clearTimeout(news.t); news.t = setTimeout(() => n.textContent = "", 2500);
+}
+function flash(color, ms) {
+  const f = $("flash"); f.style.background = color;
+  setTimeout(() => f.style.background = "rgba(0,0,0,0)", ms);
+}
+s.on("news", news);
+s.on("hurt", (by) => { shake = 0.6; flash("rgba(255,0,0,.25)", 200); news(`${by} sana vurdu!`); });
+s.on("death", (by) => { shake = 1; flash("rgba(255,0,0,.5)", 600); news(`Öldün! ${by} seni yendi.`); });
+
+// ---- Sohbet ----
+function addChat(m) {
+  const d = document.createElement("div");
+  d.textContent = `${m.name}: ${m.text}`;
+  const log = $("chatlog");
+  log.appendChild(d);
+  while (log.children.length > 6) log.firstChild.remove();
+}
+s.on("chat", addChat);
+s.on("chat_history", (h) => h.forEach(addChat));
+function sendChat() {
+  const i = $("msg"), t = i.value.trim();
+  if (t) { s.emit("chat", t); i.value = ""; }
+}
+$("msg").addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
+function buy(item) { s.emit("buy", item); }
+
+// ---- Girdi ----
+function screenOf(p) {
+  const v = new THREE.Vector3(p.x, 1, p.z).project(cam);
+  return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
+}
+function tapAt(sx, sy) {
+  let best = null, bd = 80;
+  for (const id in players) {
+    if (id === s.id) continue;
+    const q = screenOf(players[id]);
+    const d = Math.hypot(q.x - sx, q.y - sy);
+    if (d < bd) { bd = d; best = id; }
+  }
+  if (best) s.emit("hit", best);
+}
+function nearestHit() {
+  if (!pos) return;
+  let best = null, bd = 3.5;
+  for (const id in players) {
+    if (id === s.id) continue;
+    const p = players[id];
+    const d = Math.hypot(p.x - pos.x, p.z - pos.z);
+    if (d < bd) { bd = d; best = id; }
+  }
+  if (best) s.emit("hit", best);
+}
 
 const keys = {};
-addEventListener("keydown", (e) => keys[e.key] = true);
+addEventListener("keydown", (e) => {
+  if (document.activeElement === $("msg")) return;
+  keys[e.key] = true;
+  if (e.key === " ") { e.preventDefault(); nearestHit(); }
+});
 addEventListener("keyup", (e) => keys[e.key] = false);
-addEventListener("keydown", (e) => { if (e.key === " ") nearestHit(); });
 
 let drag = null;
-c.addEventListener("touchstart", (e) => {
+const cv = renderer.domElement;
+cv.addEventListener("touchstart", (e) => {
   const t = e.touches[0];
   drag = { sx: t.clientX, sy: t.clientY, dx: 0, dy: 0, moved: false };
   e.preventDefault();
 }, { passive: false });
-c.addEventListener("touchmove", (e) => {
+cv.addEventListener("touchmove", (e) => {
   if (!drag) return;
   const t = e.touches[0];
   drag.dx = t.clientX - drag.sx; drag.dy = t.clientY - drag.sy;
   if (Math.hypot(drag.dx, drag.dy) > 10) drag.moved = true;
   e.preventDefault();
 }, { passive: false });
-c.addEventListener("touchend", (e) => {
-  if (drag && !drag.moved) tap(drag.sx, drag.sy);
-  drag = null;
-  e.preventDefault();
+cv.addEventListener("touchend", (e) => {
+  if (drag && !drag.moved) tapAt(drag.sx, drag.sy);
+  drag = null; e.preventDefault();
 }, { passive: false });
-c.addEventListener("click", (e) => tap(e.clientX, e.clientY));
+cv.addEventListener("click", (e) => tapAt(e.clientX, e.clientY));
 
-function tap(px, py) {
-  if (!me) return;
-  const w = toWorld(px, py);
-  let best = null, bd = 60;
-  for (const id in players) {
-    if (id === s.id) continue;
-    const p = players[id];
-    const d = Math.hypot(p.x - w.x, p.y - w.y);
-    if (d < bd) { bd = d; best = id; }
-  }
-  if (best) s.emit("hit", best);
-}
-function nearestHit() {
-  if (!me) return;
-  let best = null, bd = 70;
-  for (const id in players) {
-    if (id === s.id) continue;
-    const p = players[id];
-    const d = Math.hypot(p.x - pos.x, p.y - pos.y);
-    if (d < bd) { bd = d; best = id; }
-  }
-  if (best) s.emit("hit", best);
-}
-
+// Hareket döngüsü
 setInterval(() => {
-  let vx = 0, vy = 0;
-  if (drag && drag.moved) { vx = Math.max(-1, Math.min(1, drag.dx / 60)); vy = Math.max(-1, Math.min(1, drag.dy / 60)); }
+  if (!pos) return;
+  let vx = 0, vz = 0;
+  if (drag && drag.moved) { vx = clamp(drag.dx / 60, -1, 1); vz = clamp(drag.dy / 60, -1, 1); }
   if (keys.ArrowLeft || keys.a) vx = -1;
   if (keys.ArrowRight || keys.d) vx = 1;
-  if (keys.ArrowUp || keys.w) vy = -1;
-  if (keys.ArrowDown || keys.s) vy = 1;
-  pos.x = Math.max(0, Math.min(1200, pos.x + vx * 5));
-  pos.y = Math.max(0, Math.min(800, pos.y + vy * 5));
-  s.emit("move", pos);
+  if (keys.ArrowUp || keys.w) vz = -1;
+  if (keys.ArrowDown || keys.s) vz = 1;
+  const sp = (me ? me.speed : 1) * 0.2;
+  pos.x = clamp(pos.x + vx * sp, 0, W);
+  pos.z = clamp(pos.z + vz * sp, 0, H);
+  s.emit("move", { x: pos.x, z: pos.z });
 }, 40);
 
-function draw() {
-  g.fillStyle = "#1d2330"; g.fillRect(0, 0, c.width, c.height);
-  const k = scale();
-  g.save();
-  g.translate(c.width/2, c.height/2);
-  g.scale(k, k);
-  g.translate(-600, -400);
-  g.fillStyle = "#2c3548"; g.fillRect(0, 0, 1200, 800);
-  g.strokeStyle = "#3a4560";
-  for (let x = 0; x <= 1200; x += 100) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 800); g.stroke(); }
-  for (let y = 0; y <= 800; y += 100) { g.beginPath(); g.moveTo(0, y); g.lineTo(1200, y); g.stroke(); }
-  for (const id in players) {
-    const p = players[id];
-    g.fillStyle = p.color;
-    g.beginPath(); g.arc(p.x, p.y, 22, 0, Math.PI*2); g.fill();
-    if (id === s.id) { g.strokeStyle = "#fff"; g.lineWidth = 3; g.stroke(); }
-    g.fillStyle = "#fff"; g.font = "bold 14px sans-serif"; g.textAlign = "center";
-    g.fillText(p.name, p.x, p.y - 30);
-    g.fillStyle = "#333"; g.fillRect(p.x-24, p.y+28, 48, 6);
-    g.fillStyle = "#e74c3c"; g.fillRect(p.x-24, p.y+28, 48*(p.hp/100), 6);
-  }
-  g.restore();
-  if (me) hud.textContent = `$${me.cash}   Can: ${me.hp}`;
-  if (drag && drag.moved) {
-    g.fillStyle = "rgba(255,255,255,0.25)";
-    g.beginPath(); g.arc(drag.sx, drag.sy, 50, 0, Math.PI*2); g.fill();
-  }
-  requestAnimationFrame(draw);
+// ---- Çizim ----
+function animate() {
+  requestAnimationFrame(animate);
+  if (pos && meshes[s.id]) meshes[s.id].g.position.set(pos.x, 0, pos.z);
+  shake *= 0.9;
+  const tx = pos ? pos.x : W / 2, tz = pos ? pos.z : H / 2;
+  cam.position.set(
+    tx + (Math.random() - 0.5) * shake,
+    14,
+    tz + 14 + (Math.random() - 0.5) * shake
+  );
+  cam.lookAt(tx, 0.8, tz);
+  renderer.render(scene, cam);
 }
-draw();
+animate();
 </script>
 </body>
 </html>
