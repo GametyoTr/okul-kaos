@@ -22,6 +22,13 @@ const TASKS = [
   { id: "lv3", t: "Level 3 ol", key: "lv", goal: 3, reward: 300 },
 ];
 
+// Cosmetic rank tiers - purely visual, driven by level. "vip" unlocks crown+cape+glow client-side.
+function rankOf(p) {
+  if (p.lv >= 6) return "vip";
+  if (p.lv >= 3) return "pro";
+  return "rookie";
+}
+
 const players = {};
 let bountyId = null;
 let nextBountyAt = 0;
@@ -49,6 +56,7 @@ function sendMe(p) {
     hits: p.hits,
     kills: p.kills,
     inv: p.inv,
+    rank: rankOf(p),
     tasks: TASKS.map((t) => ({
       t: t.t,
       progress: Math.min(t.key === "lv" ? p.lv : p[t.key], t.goal),
@@ -73,12 +81,16 @@ function checkTasks(p) {
 
 function addXp(p, n) {
   p.xp += n;
+  const prevRank = rankOf(p);
   while (p.xp >= needXp(p.lv)) {
     p.xp -= needXp(p.lv);
     p.lv++;
     p.maxHp += 10;
     p.hp = p.maxHp;
     io.to(p.id).emit("levelup", p.lv);
+  }
+  if (rankOf(p) !== prevRank && rankOf(p) === "vip") {
+    io.emit("news", `${p.name} artık VIP!`);
   }
 }
 
@@ -214,6 +226,7 @@ setInterval(() => {
       en: Math.round(p.energy), rg: Math.round(p.rage),
       cash: p.cash, lv: p.lv, xp: p.xp, nxp: needXp(p.lv),
       sc: Math.max(0, p.scooterUntil - now),
+      rank: rankOf(p),
     };
   }
   io.emit("state", out);
