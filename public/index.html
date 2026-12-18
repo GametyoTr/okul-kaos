@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>School Arena</title>
+<title>Hırt Okulu</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#070a12;font-family:"Trebuchet MS",system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -42,7 +42,8 @@ h1{font:900 26px sans-serif;letter-spacing:2px;color:#ffd166;margin-bottom:12px}
 #news{left:50%;top:12px;transform:translateX(-50%);width:min(420px,88vw);text-align:center}
 .nw{background:rgba(0,0,0,.6);border-radius:8px;padding:5px 10px;margin:4px 0;font:600 14px sans-serif;animation:fi .3s}
 @keyframes fi{from{opacity:0;transform:translateY(-6px)}}
-#pad{position:fixed;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(2,96px);gap:10px;pointer-events:auto}
+#pad{position:fixed;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,84px);gap:8px;pointer-events:auto}
+.pb{width:84px!important;height:84px!important;font-size:22px!important}
 .pb{width:96px;height:96px;border-radius:18px;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.35);color:#fff;font:900 28px sans-serif;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center}
 .pb small{font:700 11px sans-serif;opacity:.8;margin-top:2px}
 #joy{position:fixed;left:22px;bottom:22px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.25);pointer-events:auto}
@@ -70,7 +71,7 @@ h1{font:900 26px sans-serif;letter-spacing:2px;color:#ffd166;margin-bottom:12px}
 
 <div id="login">
   <div class="card">
-    <h1>Okul Hırtı</h1>
+    <h1>HIRT OKULU</h1>
     <div id="rooms"></div>
     <input id="nm" maxlength="12" placeholder="İsim (3-12 karakter)" autocomplete="off">
     <button id="join" class="btn-l big">OYNA</button>
@@ -92,6 +93,7 @@ h1{font:900 26px sans-serif;letter-spacing:2px;color:#ffd166;margin-bottom:12px}
   <div id="tr">
     <button class="ib" id="btnFs" title="Tam ekran">TAM EKRAN</button>
     <button class="ib" id="btnInv" title="Envanter (E)">ENV</button>
+    <button class="ib" id="btnPl" title="Oyuncular (P)">OYUN</button>
     <button class="ib" id="btnLeave" title="Odalar">ODA</button>
   </div>
 
@@ -103,6 +105,8 @@ h1{font:900 26px sans-serif;letter-spacing:2px;color:#ffd166;margin-bottom:12px}
     <button class="pb" id="pB">B<small>Wild Swings</small></button>
     <button class="pb" id="pC">C<small>Can iksiri</small></button>
     <button class="pb" id="pA">VUR</button>
+    <button class="pb" id="pS">KALKAN<small>Q</small></button>
+    <button class="pb" id="pF">SAKLAN<small>F</small></button>
   </div>
   <div id="joy"><div id="knob"></div></div>
   <button id="mk" class="hide">MARKET</button>
@@ -116,6 +120,8 @@ h1{font:900 26px sans-serif;letter-spacing:2px;color:#ffd166;margin-bottom:12px}
   <div class="ph"><h3>ENVANTER</h3><button class="ib" data-close="inv">X</button></div>
   <div id="invBody" class="grid"></div>
 </div>
+<div id="plist" class="panel hide"></div>
+<div id="trade" class="panel hide"></div>
 <div id="shop" class="panel hide">
   <div class="ph"><h3>MARKET</h3><button class="ib" data-close="shop">X</button></div>
   <div id="shopBody" class="grid"></div>
@@ -142,6 +148,7 @@ let ITEMS = {}, started = false, myId = null, myName = "", myColor = "#fff", myR
 let myWeapon = null, myClaw = "default", myInv = {}, myChar = null, room = "koridor", roomsData = {};
 let mapGroup = null, camYaw = 0, lastA = 0, lastSpinC = 0, sendT = 0, drag = null, invCat = null, nearShopState = false;
 let me = { x: 50, y: 0, z: 50, ry: 0, vy: 0, dead: false, en: 100, sc: 0 };
+let CRATES = [], TASKS = [], lastPl = {}, shake = 0;
 const keys = {}, ents = {}, floaters = [];
 const joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 };
 
@@ -248,6 +255,9 @@ function makeClaws(id) {
     tip.position.set(i * 0.12, -1.02 + dirY * L, 0.22 + dirZ * L);
     g.add(tip);
   }
+  const fist = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshLambertMaterial({ color: 0xf6cfa0 }));
+  fist.position.set(0, -1.0, 0.16);
+  g.add(fist);
   if (it.glow) {
     const s = glowSprite(it.glow);
     s.position.set(0, -1.02 + dirY * L, 0.22 + dirZ * L);
@@ -353,7 +363,12 @@ function makeChar(color, rank, name, opts = {}) {
   fill.scale.set(1.4, 0.1, 1); fill.position.y = 3.3; ov.add(fill);
   scene.add(ov);
 
-  const c = { grp, pv, legs, arms, claws: [], ov, fill, rank, wpn: null, clawId: null, swing: 0, spin: 0, phase: 0 };
+  const shield = new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0x66ccff, transparent: true, opacity: 0.3, depthWrite: false }));
+  shield.position.y = 1.5;
+  shield.visible = false;
+  grp.add(shield);
+  const c = { grp, pv, shield, legs, arms, claws: [], ov, fill, rank, wpn: null, clawId: null, swing: 0, spin: 0, phase: 0 };
   setClaw(c, opts.claw || "default");
   if (opts.weapon) setWeapon(c, opts.weapon);
   return c;
@@ -390,6 +405,9 @@ function animChar(c, dt, moving, air) {
     c.spin -= dt;
     c.pv.rotation.y = (1 - Math.max(0, c.spin) / 0.5) * Math.PI * 2;
   } else c.pv.rotation.y = 0;
+  c.pv.position.y = moving || air ? 0 : Math.sin(c.phase * 0.5) * 0.03;
+  const fallX = c.dead ? -1.45 : 0;
+  c.pv.rotation.x += (fallX - c.pv.rotation.x) * Math.min(1, dt * 6);
   // Pulsing glow on effect claws
   for (const g of c.claws) {
     if (g && g.userData.glow) {
@@ -405,8 +423,10 @@ function buildMap(id) {
   mapGroup = new THREE.Group();
   scene.add(mapGroup);
   const T = ROOM_THEME[id];
-  scene.background.set(T.sky);
-  scene.fog.color.set(T.sky);
+  scene.background.set(T.wall);
+  scene.fog.color.set(T.wall);
+  scene.fog.near = 30;
+  scene.fog.far = 90;
   const add = (o) => { mapGroup.add(o); return o; };
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshLambertMaterial({ map: checkerTex(T.f1, T.f2) }));
   floor.rotation.x = -Math.PI / 2;
@@ -416,6 +436,54 @@ function buildMap(id) {
   wall(W, 6, 1, W / 2, 3, 0); wall(W, 6, 1, W / 2, 3, H);
   wall(1, 6, H, 0, 3, H / 2); wall(1, 6, H, W, 3, H / 2);
 
+  // Hiding crates
+  for (const c of CRATES) {
+    add(mm(new THREE.BoxGeometry(2.2, 2, 2.2), 0xa0703a, c.x, 1, c.z));
+    add(mm(new THREE.BoxGeometry(2.4, 0.2, 2.4), 0x6b4226, c.x, 2.1, c.z));
+  }
+  // Task zones (stand inside to earn money)
+  for (const t of TASKS) {
+    const ring = new THREE.Mesh(new THREE.CircleGeometry(2, 28),
+      new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.35, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(t.x, 0.06, t.z);
+    add(ring);
+    const lab = labelSprite(t.name, "#ffd166", 4, 0.8);
+    lab.position.set(t.x, 2.6, t.z);
+    add(lab);
+  }
+  // Ceiling and ceiling lights
+  add(mm(new THREE.BoxGeometry(W, 0.4, H), 0xf4f6f7, W / 2, 6.2, H / 2));
+  for (let x = 10; x < W - 5; x += 14) for (let z = 10; z < H - 5; z += 14)
+    add(mm(new THREE.BoxGeometry(3, 0.12, 1.2), 0xfffbe6, x, 6.0, z));
+  // Wainscot band along the walls
+  add(mm(new THREE.BoxGeometry(W, 1.6, 0.15), 0x2e86ab, W / 2, 0.8, 0.6));
+  add(mm(new THREE.BoxGeometry(W, 1.6, 0.15), 0x2e86ab, W / 2, 0.8, H - 0.6));
+  add(mm(new THREE.BoxGeometry(0.15, 1.6, H), 0x2e86ab, 0.6, 0.8, H / 2));
+  add(mm(new THREE.BoxGeometry(0.15, 1.6, H), 0x2e86ab, W - 0.6, 0.8, H / 2));
+  // Windows on the outer wall
+  for (let x = 12; x < W - 8; x += 16) {
+    add(mm(new THREE.BoxGeometry(6, 2.2, 0.2), 0xbfe6ff, x, 3.4, 0.55));
+    add(mm(new THREE.BoxGeometry(0.2, 2.2, 0.25), 0xffffff, x - 3, 3.4, 0.6));
+  }
+  // Colored lockers along the side walls
+  const lockerCols = [0x2e86ab, 0xc0392b, 0x27ae60, 0xf39c12, 0x8e44ad];
+  for (let z = 6; z < H - 6; z += 3) {
+    add(mm(new THREE.BoxGeometry(0.9, 2.6, 2.4), lockerCols[Math.floor(z / 3) % lockerCols.length], 1.2, 1.3, z));
+    add(mm(new THREE.BoxGeometry(0.9, 2.6, 2.4), lockerCols[(Math.floor(z / 3) + 2) % lockerCols.length], W - 1.2, 1.3, z));
+  }
+  // Posters and trash bins
+  for (let x = 20; x < W - 10; x += 22) {
+    add(mm(new THREE.BoxGeometry(3, 2, 0.1), 0xffd166, x, 3.2, 0.6));
+    add(mm(new THREE.BoxGeometry(2.4, 1.6, 0.1), 0xe84393, x + 0.2, 3.1, 0.55));
+  }
+  for (const [x, z] of [[24, H - 8], [76, H - 8], [40, 8], [60, 8]]) {
+    add(mm(new THREE.CylinderGeometry(0.5, 0.4, 1, 10), 0x2c3e50, x, 0.5, z));
+    add(mm(new THREE.SphereGeometry(0.8, 8, 6), 0x2ecc71, x, 1.6, z));
+  }
+  // Yellow floor border strips
+  add(mm(new THREE.BoxGeometry(W - 2, 0.02, 0.6), 0xf1c40f, W / 2, 0.02, 2.4));
+  add(mm(new THREE.BoxGeometry(W - 2, 0.02, 0.6), 0xf1c40f, W / 2, 0.02, H - 2.4));
   add(mm(new THREE.BoxGeometry(6, 1.2, 2), 0x8d5524, SHOP.x, 0.6, SHOP.z + 2));
   const sign = labelSprite("MARKET", "#ffd166", 5, 1.3);
   sign.position.set(SHOP.x, 4.6, SHOP.z);
@@ -475,6 +543,8 @@ function upsertEnt(key, d, hostile) {
   if (e.cl !== cl) { setClaw(e.c, cl); e.cl = cl; }
   e.tx = d.x; e.ty = d.y || 0; e.tz = d.z; e.tr = d.ry || 0;
   e.dead = !!d.dead || d.hp <= 0;
+  e.hid = !!d.hid;
+  e.c.shield.visible = !!d.sh;
   setHpBar(e.c, d.hp, d.mhp);
   return e;
 }
@@ -488,7 +558,8 @@ function animEnt(e, dt) {
   let da = e.tr - g.rotation.y;
   da = Math.atan2(Math.sin(da), Math.cos(da));
   g.rotation.y += da * k;
-  g.visible = !e.dead;
+  e.c.dead = e.dead;
+  g.visible = !e.hid;
   animChar(e.c, dt, Math.hypot(dx, dz) > 0.05, g.position.y > 0.05);
   placeOv(e.c);
 }
@@ -503,7 +574,9 @@ function syncMe(d) {
   if (d.cl !== myClaw) { myClaw = d.cl; setClaw(myChar, myClaw); }
   me.en = d.en;
   me.dead = d.dead;
+  myChar.dead = d.dead;
   me.sc = d.sc;
+  myChar.shield.visible = !!d.sh;
   setHpBar(myChar, d.hp, d.mhp);
   $("cash").textContent = "$" + d.cash.toLocaleString("tr-TR");
   $("hpF").style.width = (d.hp / d.mhp * 100) + "%";
@@ -573,7 +646,7 @@ function updateLocal(dt) {
   }
   myChar.grp.position.set(me.x, me.y, me.z);
   myChar.grp.rotation.y = me.ry;
-  myChar.grp.visible = !me.dead;
+  myChar.grp.visible = true;
   animChar(myChar, dt, moving, me.y > 0.05);
   placeOv(myChar);
 }
@@ -583,6 +656,11 @@ function updateCam(dt) {
   const d = 8, h = 3.4;
   const want = new THREE.Vector3(tx + Math.sin(camYaw) * d, ty + h, tz + Math.cos(camYaw) * d);
   camera.position.lerp(want, Math.min(1, dt * 8));
+  if (shake > 0) {
+    shake -= dt;
+    camera.position.x += (Math.random() - 0.5) * 0.4;
+    camera.position.y += (Math.random() - 0.5) * 0.3;
+  }
   camera.lookAt(tx, ty, tz);
 }
 
@@ -656,6 +734,54 @@ function previewUrl(id, kind) {
   cam.lookAt(0, 0, 0);
   pvR.render(sc, cam);
   return (pvCache[key] = pvR.domElement.toDataURL());
+}
+
+// ---------- Player list, duel and trade UI ----------
+function renderPlayers() {
+  const my = lastPl[socket.id];
+  const rows = Object.entries(lastPl).filter(([id]) => id !== socket.id).map(([id, p]) => {
+    const d = my ? Math.round(Math.hypot(p.n ? p.x - my.x : 0, p.z - my.z)) : "?";
+    return `<div class="card2"><div>${p.n.replace(/[<>]/g, "")}</div><em>${d}m</em>
+      <button class="btn-l" data-d="${id}">Düello</button><button class="btn-l" data-t="${id}">Takas</button></div>`;
+  }).join("");
+  $("plist").innerHTML = `<div class="ph"><h3>OYUNCULAR</h3><button class="ib" data-close="plist">X</button></div>
+    <div class="grid">${rows || '<div class="card2">Kimse yok</div>'}</div>`;
+}
+$("plist").addEventListener("click", (e) => {
+  if (e.target.closest("[data-close]")) return $("plist").classList.add("hide");
+  const d = e.target.closest("[data-d]"), t = e.target.closest("[data-t]");
+  if (d) socket.emit("duelReq", d.dataset.d);
+  if (t) socket.emit("tradeReq", t.dataset.t);
+});
+function togglePlayers() {
+  if (!started) return;
+  const el = $("plist");
+  const open = el.classList.contains("hide");
+  el.classList.toggle("hide", !open);
+  if (open) renderPlayers();
+}
+$("btnPl").onclick = togglePlayers;
+
+function fmtOffer(o) {
+  return `$${o.cash}${o.item ? " + " + ITEMS[o.item].name : ""}`;
+}
+function renderTrade(t) {
+  $("trade").classList.remove("hide");
+  const opts = Object.entries(ITEMS)
+    .filter(([id]) => id !== "default" && t.inv[id] > 0)
+    .map(([id, it]) => `<option value="${id}"${t.mine.item === id ? " selected" : ""}>${it.name} x${t.inv[id]}</option>`).join("");
+  $("trade").innerHTML = `
+    <div class="ph"><h3>TAKAS: ${t.with}</h3></div>
+    <div class="card2"><div>Senin teklifin</div><em>${fmtOffer(t.mine)}</em><div class="eq">${t.mine.ok ? "ONAYLADIN" : ""}</div></div>
+    <div class="card2"><div>Onun teklifi</div><em>${fmtOffer(t.theirs)}</em><div class="eq">${t.theirs.ok ? "ONAYLADI" : ""}</div></div>
+    <input id="tc" type="number" min="0" value="${t.mine.cash}" placeholder="Para">
+    <select id="ti" style="padding:10px;border-radius:10px;margin:6px 0"><option value="">Eşya yok</option>${opts}</select>
+    <button class="btn-l" id="tof">Teklifi Güncelle</button>
+    <button class="btn-l" id="tok">Onayla</button>
+    <button class="btn-l danger" id="tno">İptal</button>`;
+  $("tof").onclick = () => socket.emit("tradeOffer", { cash: +$("tc").value || 0, item: $("ti").value || null });
+  $("tok").onclick = () => socket.emit("tradeConfirm");
+  $("tno").onclick = () => socket.emit("tradeCancel");
 }
 
 // ---------- Panels ----------
@@ -775,7 +901,7 @@ $("btnLeave").onclick = leaveToLogin;
 socket.on("authOk", (d) => {
   myId = d.id; myName = d.name; myColor = d.color; myRank = d.rank;
   myWeapon = null; myClaw = "default"; myInv = {};
-  ITEMS = d.items; room = d.room;
+  ITEMS = d.items; room = d.room; CRATES = d.crates || []; TASKS = d.tasks || [];
   if (!profile) {
     profile = { name: d.name, stats: null };
     saveProfile();
@@ -804,6 +930,8 @@ socket.on("me", (d) => {
 
 socket.on("state", (s) => {
   if (!started) return;
+  lastPl = s.pl;
+  if (!$("plist").classList.contains("hide")) renderPlayers();
   const seen = {};
   for (const id in s.pl) {
     const d = s.pl[id];
@@ -824,9 +952,21 @@ socket.on("state", (s) => {
 
 socket.on("hit", (d) => floater(d.x, d.y, d.z, (d.crit ? "KRİTİK " : "") + "-" + d.v, d.crit ? "#ffd166" : "#fff"));
 socket.on("hurt", () => {
+  shake = 0.25;
   $("flash").classList.add("on");
   setTimeout(() => $("flash").classList.remove("on"), 180);
 });
+socket.on("duelInvite", (d) => {
+  if (confirm(d.name + " sana düello teklif etti. Kabul?")) socket.emit("duelAccept", d.from);
+  else socket.emit("duelDecline", d.from);
+});
+socket.on("duelStart", (d) => news("Düello başladı: " + d.vs + " (60 sn)"));
+socket.on("duelEnd", (r) => news(r === "win" ? "Düelloyu kazandın! +150$" : r === "lose" ? "Düelloyu kaybettin" : "Düello berabere"));
+socket.on("tradeInvite", (d) => {
+  if (confirm(d.name + " sana takas teklif etti. Kabul?")) socket.emit("tradeAccept", d.from);
+});
+socket.on("trade", (t) => renderTrade(t));
+socket.on("tradeClose", () => $("trade").classList.add("hide"));
 socket.on("news", news);
 // Keys are "p<socketId>" for players and "n<npcId>" for NPCs
 socket.on("swing", (key) => {
@@ -862,11 +1002,16 @@ addEventListener("keydown", (e) => {
   if (e.code === "KeyC") socket.emit("quickHeal");
   if (e.code === "KeyD") jump();
   if (e.code === "KeyE") toggleInv();
+  if (e.code === "KeyQ") socket.emit("shield");
+  if (e.code === "KeyP") togglePlayers();
+  if (e.code === "KeyF") socket.emit("hide");
 });
 addEventListener("keyup", (e) => { keys[e.code] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 
-const pA = $("pA"), pB = $("pB"), pC = $("pC"), pD = $("pD");
+const pA = $("pA"), pB = $("pB"), pC = $("pC"), pD = $("pD"), pS = $("pS"), pF = $("pF");
+pS.addEventListener("pointerdown", (e) => { e.preventDefault(); if (started) socket.emit("shield"); });
+pF.addEventListener("pointerdown", (e) => { e.preventDefault(); if (started) socket.emit("hide"); });
 pA.addEventListener("pointerdown", (e) => { e.preventDefault(); attack(); });
 pB.addEventListener("pointerdown", (e) => { e.preventDefault(); spin(); });
 pC.addEventListener("pointerdown", (e) => { e.preventDefault(); if (started) socket.emit("quickHeal"); });
