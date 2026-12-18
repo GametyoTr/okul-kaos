@@ -6,35 +6,39 @@
 <title>Okul Kaos Arena</title>
 <style>
   * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: Arial, Helvetica, sans-serif; color: #fff; touch-action: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; color: #fff; touch-action: none; }
   canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: block; }
   .ui { position: fixed; z-index: 5; }
-  .sbtn { display: inline-block; padding: 7px 9px; margin: 4px 4px 0 0; background: rgba(20,25,35,.85); border: 2px solid #5b6578; border-radius: 8px; font-size: 13px; font-weight: bold; color: #fff; cursor: pointer; }
-  .sbtn.on { background: rgba(52,130,240,.9); }
+  .sbtn { display: inline-block; padding: 7px 10px; margin: 4px 4px 0 0; background: linear-gradient(180deg, rgba(58,68,90,.92), rgba(22,26,36,.92)); border: 1px solid rgba(255,255,255,.18); border-radius: 9px; font-size: 13px; font-weight: 700; color: #fff; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.08); }
+  .sbtn.on { background: linear-gradient(180deg, #4f9bff, #2362c9); border-color: #8cc0ff; }
   #topleft { top: 8px; left: 8px; width: min(230px, 46vw); }
-  #money { font-size: 24px; font-weight: bold; color: #3ddc5a; text-shadow: 0 2px 0 #000; margin-bottom: 4px; }
-  .bar { position: relative; height: 22px; margin-bottom: 5px; border: 2px solid #3d4452; border-radius: 6px; background: #222; overflow: hidden; }
-  .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transition: width .15s linear; }
+  #money { font-size: 25px; font-weight: 800; color: #3ddc5a; text-shadow: 0 2px 0 #000; margin-bottom: 5px; letter-spacing: .3px; }
+  .bar { position: relative; height: 22px; margin-bottom: 5px; border-radius: 7px; background: #1a1d24; overflow: hidden; box-shadow: inset 0 0 0 2px #3d4452, 0 2px 4px rgba(0,0,0,.35); }
+  .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transition: width .15s linear; background-image: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0) 40%); }
   .bar span { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; text-shadow: 0 1px 2px #000; }
   #topright { top: 8px; right: 8px; width: min(190px, 46vw); text-align: right; }
-  #arena { font-size: 11px; opacity: .85; text-shadow: 0 1px 2px #000; }
-  #lvl { font-size: 15px; font-weight: bold; text-shadow: 0 2px 2px #000; }
+  #arena { font-size: 11px; opacity: .85; text-shadow: 0 1px 2px #000; letter-spacing: .5px; }
+  #lvl { font-size: 15px; font-weight: 800; text-shadow: 0 2px 2px #000; }
+  #rankTag { display: inline-block; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 5px; margin-left: 5px; vertical-align: middle; text-shadow: none; }
+  #rankTag.rookie { background: #4a5568; color: #cbd5e0; }
+  #rankTag.pro { background: linear-gradient(180deg,#5bc8ff,#2a7fd6); color: #fff; }
+  #rankTag.vip { background: linear-gradient(180deg,#ffe066,#e6a817); color: #3a2a00; box-shadow: 0 0 10px rgba(255,208,70,.8); }
   #xp { height: 9px; border-radius: 5px; background: #333; overflow: hidden; margin: 4px 0; }
-  #xpf { height: 100%; width: 0; background: #f1c40f; transition: width .3s; }
-  #bountyHud { font-size: 12px; color: #ffb3b3; text-shadow: 0 1px 2px #000; min-height: 14px; }
-  #mm { top: 190px; left: 8px; width: 120px; height: 120px; border: 2px solid #5b6578; border-radius: 8px; display: none; }
+  #xpf { height: 100%; width: 0; background: linear-gradient(90deg,#f1c40f,#ffdd55); transition: width .3s; }
+  #bountyHud { font-size: 12px; color: #ffb3b3; text-shadow: 0 1px 2px #000; min-height: 14px; font-weight: 600; }
+  #mm { top: 190px; left: 8px; width: 120px; height: 120px; border-radius: 10px; display: none; box-shadow: 0 0 0 2px #5b6578, 0 4px 10px rgba(0,0,0,.4); }
   #right { display: flex; gap: 8px; }
-  .cbtn { min-width: 84px; padding: 8px 6px; background: rgba(20,25,35,.85); border: 2px solid #5b6578; border-radius: 10px; color: #fff; font-size: 12px; font-weight: bold; text-align: center; cursor: pointer; }
+  .cbtn { min-width: 84px; padding: 8px 6px; background: linear-gradient(180deg, rgba(58,68,90,.92), rgba(22,26,36,.92)); border: 1px solid rgba(255,255,255,.18); border-radius: 11px; color: #fff; font-size: 12px; font-weight: 700; text-align: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
   #pad { right: 10px; bottom: 10px; width: 200px; height: 200px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; }
-  .pbtn { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 20px; background: rgba(255,255,255,.18); border: 2px solid rgba(255,255,255,.35); font-size: 30px; font-weight: bold; text-shadow: 0 2px 4px #000; }
-  .pbtn small { font-size: 11px; }
-  #joy { position: fixed; z-index: 5; left: 16px; bottom: 16px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.3); }
-  #knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,255,255,.4); border: 2px solid rgba(255,255,255,.6); }
+  .pbtn { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 22px; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.3), rgba(255,255,255,.1)); border: 2px solid rgba(255,255,255,.4); font-size: 28px; font-weight: 800; text-shadow: 0 2px 4px #000; box-shadow: 0 4px 10px rgba(0,0,0,.35); }
+  .pbtn small { font-size: 11px; opacity: .85; }
+  #joy { position: fixed; z-index: 5; left: 16px; bottom: 16px; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.16), rgba(255,255,255,.05)); border: 2px solid rgba(255,255,255,.3); }
+  #knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.65), rgba(255,255,255,.3)); border: 2px solid rgba(255,255,255,.6); }
   @media (orientation: portrait) { #right { flex-direction: column; right: 10px; bottom: 225px; } }
   @media (orientation: landscape) { #right { flex-direction: row; right: 222px; bottom: 14px; } }
-  #toast { position: fixed; z-index: 6; top: 26%; left: 0; right: 0; text-align: center; font-size: 19px; font-weight: bold; text-shadow: 0 2px 4px #000; pointer-events: none; opacity: 0; transition: opacity .4s; }
+  #toast { position: fixed; z-index: 6; top: 26%; left: 0; right: 0; text-align: center; font-size: 19px; font-weight: 800; text-shadow: 0 2px 4px #000; pointer-events: none; opacity: 0; transition: opacity .4s; }
   #flash { position: fixed; z-index: 4; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; background: rgba(255,0,0,0); transition: background .15s; }
-  .panel { position: fixed; z-index: 9; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(330px, 90vw); max-height: 80vh; overflow: auto; background: rgba(14,17,25,.96); border: 2px solid #4a5570; border-radius: 12px; padding: 14px; display: none; }
+  .panel { position: fixed; z-index: 9; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(330px, 90vw); max-height: 80vh; overflow: auto; background: linear-gradient(180deg, rgba(22,25,35,.97), rgba(12,14,20,.97)); border: 1px solid rgba(255,255,255,.15); border-radius: 14px; padding: 14px; display: none; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
   .panel.show { display: block; }
   .panel h3 { margin: 0 0 10px; font-size: 18px; }
   .row { padding: 8px; margin: 6px 0; border-radius: 8px; background: rgba(255,255,255,.06); font-size: 14px; }
@@ -55,7 +59,7 @@
 <canvas id="mm" class="ui" width="120" height="120"></canvas>
 <div id="topright" class="ui">
   <div id="arena">PUBLIC ARENA</div>
-  <div id="lvl">Lv 1</div>
+  <div id="lvl">Lv 1<span id="rankTag" class="rookie">ÇAYLAK</span></div>
   <div id="xp"><div id="xpf"></div></div>
   <div id="bountyHud"></div>
   <span class="sbtn" id="btnTasks">Görevler</span>
@@ -114,8 +118,23 @@ const floats = [];
 
 // ---------- 3D sahne ----------
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(DAY);
-scene.fog = new THREE.Fog(DAY, 55, 130);
+function makeSky(top, bottom) {
+  const cv = document.createElement("canvas");
+  cv.width = 2; cv.height = 256;
+  const g = cv.getContext("2d");
+  const grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, top);
+  grad.addColorStop(1, bottom);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 2, 256);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace || tex.colorSpace;
+  return tex;
+}
+const skyDay = makeSky("#bfe3ff", "#e9f6ff");
+const skyNight = makeSky("#060a18", "#1a2238");
+scene.background = skyDay;
+scene.fog = new THREE.Fog(DAY, 50, 125);
 const cam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 300);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -148,7 +167,7 @@ scene.add(hemi, sun);
   floor.position.set(WORLD / 2, 0, WORLD / 2);
   scene.add(floor);
 
-  const wallMat = new THREE.MeshLambertMaterial({ color: 0x4b5568 });
+  const wallMat = new THREE.MeshLambertMaterial({ color: 0x5b6578 });
   const wall = (cx, cz, w, d) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, 2.5, d), wallMat);
     m.position.set(cx, 1.25, cz);
@@ -173,6 +192,61 @@ scene.add(hemi, sun);
     lamp.position.set(px, 7.4, pz);
     scene.add(post, lamp);
   }
+
+  // Okul binası (backdrop) - arenanın kuzey tarafında
+  const brickMat = new THREE.MeshLambertMaterial({ color: 0xb5693f });
+  const winMat = new THREE.MeshLambertMaterial({ color: 0xaee0ff, emissive: 0x335577, emissiveIntensity: 0.4 });
+  const roofMat = new THREE.MeshLambertMaterial({ color: 0x333a46 });
+  const school = new THREE.Group();
+  const facade = new THREE.Mesh(new THREE.BoxGeometry(WORLD + 10, 16, 6), brickMat);
+  facade.position.set(WORLD / 2, 8, -6);
+  school.add(facade);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(WORLD + 12, 1.2, 8), roofMat);
+  roof.position.set(WORLD / 2, 16.6, -6);
+  school.add(roof);
+  for (let row = 0; row < 2; row++) {
+    for (let i = 0; i < 14; i++) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.8, 0.3), winMat);
+      win.position.set(6 + i * 6, 5.5 + row * 5.5, -2.9);
+      school.add(win);
+    }
+  }
+  const doorMat = new THREE.MeshLambertMaterial({ color: 0x4b3321 });
+  const door = new THREE.Mesh(new THREE.BoxGeometry(4, 5, 0.4), doorMat);
+  door.position.set(WORLD / 2, 2.5, -2.8);
+  school.add(door);
+  scene.add(school);
+
+  // Ağaçlar ve banklar - oyun alanı kenarında
+  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x6b4226 });
+  const leafMat = new THREE.MeshLambertMaterial({ color: 0x4caf50 });
+  function tree(x, z) {
+    const g = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 3, 8), trunkMat);
+    trunk.position.y = 1.5;
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(2, 10, 8), leafMat);
+    leaf.position.y = 3.6;
+    leaf.scale.y = 1.15;
+    g.add(trunk, leaf);
+    g.position.set(x, 0, z);
+    scene.add(g);
+  }
+  const benchMat = new THREE.MeshLambertMaterial({ color: 0x3a3f4a });
+  function bench(x, z, ry) {
+    const g = new THREE.Group();
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.2, 0.8), benchMat);
+    seat.position.y = 0.9;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 0.15), benchMat);
+    back.position.set(0, 1.35, -0.32);
+    g.add(seat, back);
+    g.position.set(x, 0, z);
+    g.rotation.y = ry;
+    scene.add(g);
+  }
+  const edgeSpots = [[4, WORLD - 4], [WORLD - 4, WORLD - 4], [WORLD * 0.3, WORLD - 3], [WORLD * 0.7, WORLD - 3]];
+  for (const [tx, tz] of edgeSpots) tree(tx, tz);
+  bench(WORLD * 0.25, WORLD - 5, Math.PI);
+  bench(WORLD * 0.75, WORLD - 5, Math.PI);
 })();
 
 // ---------- Karakterler ----------
@@ -193,18 +267,18 @@ function makeNameSprite() {
   return sp;
 }
 
-function drawLabel(sp, name, hp, mhp, lv) {
-  const key = name + "|" + hp + "|" + mhp + "|" + lv;
+function drawLabel(sp, name, hp, mhp, lv, rank) {
+  const key = name + "|" + hp + "|" + mhp + "|" + lv + "|" + rank;
   if (sp.userData.key === key) return;
   sp.userData.key = key;
   const cv = sp.userData.cv, x = cv.getContext("2d");
   x.clearRect(0, 0, cv.width, cv.height);
-  const text = name + "  Lv" + lv;
+  const text = (rank === "vip" ? "\u2654 " : "") + name + "  Lv" + lv;
   x.font = "bold 26px Arial";
   x.textAlign = "center";
   x.lineWidth = 6; x.strokeStyle = "#000";
   x.strokeText(text, 128, 40);
-  x.fillStyle = "#fff";
+  x.fillStyle = rank === "vip" ? "#ffd34d" : rank === "pro" ? "#7fd4ff" : "#fff";
   x.fillText(text, 128, 40);
   x.fillStyle = "#222";
   x.fillRect(38, 66, 180, 22);
@@ -213,33 +287,80 @@ function drawLabel(sp, name, hp, mhp, lv) {
   sp.userData.tex.needsUpdate = true;
 }
 
+const HAIR_COLORS = [0x2b1b12, 0x1c1c1e, 0x5c3a21, 0x8a5a2b, 0x15100c];
+
+function buildRankExtras(g, head, rank) {
+  if (rank === "vip") {
+    const crownMat = new THREE.MeshStandardMaterial({ color: 0xffd34d, emissive: 0x7a5900, emissiveIntensity: 0.5, metalness: 0.6, roughness: 0.3 });
+    const crown = new THREE.Group();
+    crown.add(part(0.5, 0.14, 0.5, crownMat, 0, 0.44, 0));
+    for (const a of [-0.18, 0, 0.18]) crown.add(part(0.09, 0.16, 0.09, crownMat, a, 0.58, 0));
+    head.add(crown);
+    const capeMat = new THREE.MeshLambertMaterial({ color: 0xb8102a, side: THREE.DoubleSide });
+    const cape = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.3), capeMat);
+    cape.position.set(0, 1.05, -0.26);
+    cape.rotation.x = 0.18;
+    g.add(cape);
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.16, side: THREE.BackSide });
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(1.15, 12, 10), glowMat);
+    glow.position.y = 1.2;
+    g.add(glow);
+    return { cape, crown, glow };
+  }
+  if (rank === "pro") {
+    const starMat = new THREE.MeshStandardMaterial({ color: 0x5bc8ff, emissive: 0x1a3a55, emissiveIntensity: 0.5, metalness: 0.4, roughness: 0.4 });
+    const badge = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), starMat);
+    badge.position.set(0, 1.2, 0.22);
+    g.add(badge);
+    return { badge };
+  }
+  return {};
+}
+
 function makeAvatar(p) {
   const g = new THREE.Group();
   const cloth = new THREE.MeshLambertMaterial({ color: p.c });
   const skin = new THREE.MeshLambertMaterial({ color: 0xffd7a8 });
   const dark = new THREE.MeshLambertMaterial({ color: 0x2b2f3a });
   const wood = new THREE.MeshLambertMaterial({ color: 0x8b5a2b });
+  const hairMat = new THREE.MeshLambertMaterial({ color: HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)] });
+  const beltMat = new THREE.MeshLambertMaterial({ color: 0x20242c });
 
   const legL = new THREE.Group(); legL.position.set(-0.18, 0.75, 0); legL.add(part(0.28, 0.75, 0.3, dark, 0, -0.375, 0));
   const legR = new THREE.Group(); legR.position.set(0.18, 0.75, 0); legR.add(part(0.28, 0.75, 0.3, dark, 0, -0.375, 0));
-  const body = part(0.7, 0.8, 0.4, cloth, 0, 1.15, 0);
-  const head = part(0.55, 0.55, 0.55, skin, 0, 1.85, 0);
+  const body = part(0.72, 0.82, 0.42, cloth, 0, 1.16, 0);
+  const belt = part(0.74, 0.12, 0.44, beltMat, 0, 0.78, 0);
+  const head = part(0.56, 0.56, 0.56, skin, 0, 1.86, 0);
   head.add(
     part(0.1, 0.1, 0.03, dark, -0.13, 0.05, 0.28),
     part(0.1, 0.1, 0.03, dark, 0.13, 0.05, 0.28),
-    part(0.6, 0.16, 0.6, dark, 0, 0.3, 0)
+    part(0.62, 0.18, 0.62, hairMat, 0, 0.3, 0),
+    part(0.2, 0.08, 0.64, hairMat, -0.21, 0.08, 0)
   );
   const armL = new THREE.Group(); armL.position.set(-0.5, 1.5, 0); armL.add(part(0.22, 0.7, 0.22, cloth, 0, -0.35, 0));
   const armR = new THREE.Group(); armR.position.set(0.5, 1.5, 0);
   armR.add(part(0.22, 0.7, 0.22, cloth, 0, -0.35, 0), part(0.08, 0.9, 0.08, wood, 0.02, -0.8, 0.12));
-  g.add(legL, legR, body, head, armL, armR);
+  g.add(legL, legR, body, belt, head, armL, armR);
+
+  const extras = buildRankExtras(g, head, p.rank);
 
   const label = makeNameSprite();
-  label.position.y = 2.7;
+  label.position.y = p.rank === "vip" ? 2.95 : 2.7;
   g.add(label);
   g.position.set(p.x, p.y, p.z);
   scene.add(g);
-  return { g, legL, legR, armL, armR, label, color: p.c, t: 0, swingT: 0, tx: p.x, ty: p.y, tz: p.z, tr: p.ry };
+  return { g, legL, legR, armL, armR, label, head, extras, rank: p.rank || "rookie", color: p.c, t: 0, swingT: 0, tx: p.x, ty: p.y, tz: p.z, tr: p.ry };
+}
+
+function setAvatarRank(a, rank) {
+  if (a.rank === rank) return;
+  a.rank = rank;
+  if (a.extras.cape) a.g.remove(a.extras.cape);
+  if (a.extras.crown) a.head.remove(a.extras.crown);
+  if (a.extras.glow) a.g.remove(a.extras.glow);
+  if (a.extras.badge) a.g.remove(a.extras.badge);
+  a.extras = buildRankExtras(a.g, a.head, rank);
+  a.label.position.y = rank === "vip" ? 2.95 : 2.7;
 }
 
 function floatText(x, y, z, text, color) {
@@ -277,11 +398,10 @@ function updateFloats(dt) {
 }
 
 function applyNight() {
-  const c = night ? NIGHT : DAY;
-  scene.background.set(c);
-  scene.fog.color.set(c);
-  hemi.intensity = night ? 0.4 : 1.0;
-  sun.intensity = night ? 0.12 : 0.7;
+  scene.background = night ? skyNight : skyDay;
+  scene.fog.color.set(night ? NIGHT : DAY);
+  hemi.intensity = night ? 0.35 : 1.0;
+  sun.intensity = night ? 0.1 : 0.75;
 }
 
 // ---------- Oyun mantığı (istemci) ----------
@@ -399,7 +519,11 @@ function updateHud() {
   setBar("hp", me.hp / me.mhp, me.hp + " / " + me.mhp);
   setBar("en", me.en / 100, String(me.en));
   setBar("rg", me.rg / 100, String(me.rg));
-  $("lvl").textContent = "Lv " + me.lv + "  " + myName;
+  const tag = $("rankTag");
+  const rk = myInfo.rank || "rookie";
+  tag.className = rk;
+  tag.textContent = rk === "vip" ? "VIP" : rk === "pro" ? "PRO" : "ÇAYLAK";
+  $("lvl").firstChild.textContent = "Lv " + me.lv + "  " + myName + " ";
   $("xpf").style.width = clamp(me.xp / me.nxp, 0, 1) * 100 + "%";
   $("bountyHud").textContent = bounty ? (bounty.id === myId ? "Kafa avı: SEN hedefsin!" : "Kafa avı: " + bounty.name) : "";
   $("btnD").style.opacity = me.rg >= 50 ? "1" : "0.55";
@@ -586,7 +710,8 @@ s.on("state", (st) => {
     let a = avatars[id];
     if (!a) a = avatars[id] = makeAvatar(p);
     a.tx = p.x; a.ty = p.y; a.tz = p.z; a.tr = p.ry; a.color = p.c;
-    drawLabel(a.label, p.n, p.hp, p.mhp, p.lv);
+    setAvatarRank(a, p.rank || "rookie");
+    drawLabel(a.label, p.n, p.hp, p.mhp, p.lv, p.rank);
     if (id === myId) {
       me = p;
       if (!pos) pos = { x: p.x, y: p.y, z: p.z };
