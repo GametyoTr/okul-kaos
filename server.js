@@ -12,10 +12,10 @@ const TICK = 50, W = 100, H = 100, NPC_PER_ROOM = 2;
 const RANGE = 3.4, ARC = 0.2, COOLDOWN = 450, SPIN_CD = 3000, SPIN_RANGE = 3.6, NPC_AGGRO = 18;
 const SHOP = { x: 50, z: 14 }, SHOP_RANGE = 6.5;
 const ROOMS = {
-  koridor: { name: "Koridor", cap: 5 },
-  sinif: { name: "Sınıf", cap: 5 },
-  kantin: { name: "Kantin", cap: 5 },
-  spor: { name: "Spor Salonu", cap: 5 },
+  koridor: { name: "Koridor", cap: 30 },
+  sinif: { name: "Sınıf", cap: 30 },
+  kantin: { name: "Kantin", cap: 30 },
+  spor: { name: "Spor Salonu", cap: 30 },
 };
 const ITEMS = {
   heal: { name: "Can İksiri", cat: "Yiyecek", price: 100, kind: "use" },
@@ -31,7 +31,17 @@ const ITEMS = {
   fire: { name: "Ateş Claw", cat: "Pençe", price: 1500, kind: "claw", color: 0xff6b00, tip: 0xffe066, glow: 0xff3300 },
 };
 const PALETTE = ["#e74c3c", "#e67e22", "#f1c40f", "#2ecc71", "#1abc9c", "#3498db", "#9b59b6", "#e84393", "#00cec9", "#fd79a8"];
-const NPC_NAMES = ["Öğrenci", "zombisi", "Zorba keko", "Hırt"];
+const NPC_NAMES = ["Öğrenci", "Okul Zombisi", "Koridor Canavarı", "Kantin Ağası"];
+const CRATES = [{ x: 20, z: 50 }, { x: 80, z: 50 }, { x: 50, z: 32 }, { x: 50, z: 68 }];
+const TASKS = [
+  { id: "clean", name: "Yer temizleme", x: 25, z: 25, time: 3, reward: 150, cd: 30000 },
+  { id: "locker", name: "Dolap kontrolü", x: 75, z: 25, time: 3, reward: 200, cd: 30000 },
+  { id: "canteen", name: "Kantin servisi", x: 25, z: 75, time: 3, reward: 120, cd: 30000 },
+  { id: "dovme", name: "Dövme alanı", x: 75, z: 75, time: 4, reward: 400, cd: 60000 },
+];
+const nearCrate = (p, r) => CRATES.some((c) => Math.hypot(p.x - c.x, p.z - c.z) <= r);
+const DUEL_ARENA = [{ x: 45, z: 42 }, { x: 55, z: 58 }];
+const DUEL_TIME = 60000, DUEL_REWARD = 150, TRADE_RANGE = 6;
 
 const rooms = {};
 let tickN = 0;
@@ -96,7 +106,53 @@ function addXp(p, n) {
   if (rankOf(p) !== before) io.to(p.room).emit("news", `${p.name} rütbe atladı: ${rankOf(p).toUpperCase()}`);
 }
 
+function endDuel(room, loser) {
+  const w = room.players[loser.duel];
+  loser.duel = null;
+  if (w) {
+    w.duel = null;
+    w.cash += DUEL_REWARD;
+    io.to(w.id).emit("duelEnd", "win");
+  }
+  io.to(loser.id).emit("duelEnd", "lose");
+}
+
+function sendTrade(t) {
+  for (const [me, other] of [[t.pa, t.pb], [t.pb, t.pa]]) {
+    io.to(me.id).emit("trade", { with: other.name, mine: t.offers[me.id], theirs: t.offers[other.id], inv: me.inv });
+  }
+}
+
+function endTrade(t, msg) {
+  for (const p of [t.pa, t.pb]) {
+    if (!p) continue;
+    p.trade = null;
+    io.to(p.id).emit("tradeClose");
+    if (msg) io.to(p.id).emit("news", msg);
+  }
+}
+
+function canGive(giver, receiver, item) {
+  if (!item) return true;
+  if (!(giver.inv[item] > 0)) return false;
+  return ITEMS[item].kind === "use" || !receiver.inv[item];
+}
+
+function transfer(giver, receiver, o) {
+  giver.cash -= o.cash;
+  receiver.cash += o.cash;
+  if (o.item) {
+    giver.inv[o.item]--;
+    if (giver.inv[o.item] <= 0) {
+      if (giver.weapon === o.item) giver.weapon = null;
+      if (giver.claw === o.item) giver.claw = "default";
+    }
+    receiver.inv[o.item] = (receiver.inv[o.item] || 0) + 1;
+  }
+}
+
 function killPlayer(room, a, v) {
+  if (v.duel) endDuel(room, v);
   if (a) {
     const loot = Math.floor(v.cash * 0.3);
     v.cash -= loot;
@@ -123,14 +179,20 @@ function npcDie(a, n) {
   n.hp = 0;
   n.target = null;
   n.respawnAt = Date.now() + 8000;
-  a.cash += 25;
+  const drop = Math.random() < 0.5 ? 100 : 200;
+  a.cash += drop;
   a.kills++;
   addXp(a, 40);
-  io.to(a.room).emit("news", `${a.name}, ${n.name} yendi! +25$`);
+  io.to(a.room).emit("news", `${a.name}, ${n.name} yendi! +${drop}$`);
+  if (Math.random() < 0.1) {
+    a.cash += 1000;
+    io.to(a.room).emit("news", `${a.name} şanslı! Ödül: +1000$`);
+  }
 }
 
 function dealDamage(room, a, t, dmg, crit) {
   if (t.hp <= 0) return;
+  if (!room.npcs.includes(t) && t.shieldUntil > Date.now()) dmg = Math.max(1, Math.round(dmg * 0.2));
   io.to(a.room).emit("hit", { x: t.x, y: 2, z: t.z, v: dmg, crit });
   t.hp -= dmg;
   if (room.npcs.includes(t)) {
@@ -143,10 +205,16 @@ function dealDamage(room, a, t, dmg, crit) {
   }
 }
 
-const cands = (room, a) => [
-  ...Object.values(room.players).filter((p) => p !== a && !p.dead),
-  ...room.npcs.filter((n) => n.hp > 0),
-];
+const cands = (room, a) => {
+  if (a.duel) {
+    const o = room.players[a.duel];
+    return o && !o.dead ? [o] : [];
+  }
+  return [
+    ...Object.values(room.players).filter((p) => p !== a && !p.dead && !p.hidden && !p.duel),
+    ...room.npcs.filter((n) => n.hp > 0),
+  ];
+};
 
 // NPCs fight back only against the player who hit them (aggro). They never start a fight.
 function npcTick(rid, room, now) {
@@ -159,7 +227,7 @@ function npcTick(rid, room, now) {
       continue;
     }
     let t = n.target ? room.players[n.target] : null;
-    if (t && (t.dead || Math.hypot(t.x - n.x, t.z - n.z) > NPC_AGGRO)) { t = null; n.target = null; }
+    if (t && (t.dead || t.hidden || Math.hypot(t.x - n.x, t.z - n.z) > NPC_AGGRO)) { t = null; n.target = null; }
 
     if (t) {
       const dx = t.x - n.x, dz = t.z - n.z, bd = Math.hypot(dx, dz) || 0.01;
@@ -170,9 +238,10 @@ function npcTick(rid, room, now) {
       } else if (now >= n.cool) {
         n.cool = now + 1100;
         io.to(rid).emit("swing", "n" + n.id);
-        t.hp -= 6;
+        const nd = t.shieldUntil > now ? 2 : 10;
+        t.hp -= nd;
         io.to(t.id).emit("hurt", "Zombi");
-        io.to(rid).emit("hit", { x: t.x, y: 2, z: t.z, v: 6, crit: false });
+        io.to(rid).emit("hit", { x: t.x, y: 2, z: t.z, v: nd, crit: false });
         if (t.hp <= 0) { killPlayer(room, null, t); n.target = null; }
       }
     } else {
@@ -201,12 +270,14 @@ function spawn(s, name, stats, roomId) {
     maxHp: 100 + (lv - 1) * 10, hp: 0, en: 100, rage: 0,
     lastAtk: 0, lastSpin: 0, sprint: false, dead: false,
     inv: st.inv, weapon: st.weapon, claw: st.claw, scooterUntil: 0,
+    hidden: false, shieldUntil: 0, shieldCd: 0, taskCd: {}, taskProg: {},
+    duel: null, duelEnd: 0, trade: null,
   };
   p.hp = p.maxHp;
   room.players[s.id] = p;
   s.join(roomId);
   s.data.room = roomId;
-  s.emit("authOk", { id: s.id, name, color: p.color, rank: rankOf(p), room: roomId, x: sp.x, z: sp.z, items: ITEMS });
+  s.emit("authOk", { id: s.id, name, color: p.color, rank: rankOf(p), room: roomId, x: sp.x, z: sp.z, items: ITEMS, crates: CRATES, tasks: TASKS });
   sendMe(p);
 }
 
@@ -242,16 +313,21 @@ io.on("connection", (s) => {
   s.on("move", (m) => {
     const p = playerOf(s);
     if (!p || !m || p.dead) return;
-    p.x = clamp(Number(m.x) || 0, 1, W - 1);
-    p.z = clamp(Number(m.z) || 0, 1, H - 1);
+    const nx = clamp(Number(m.x) || 0, 1, W - 1), nz = clamp(Number(m.z) || 0, 1, H - 1);
+    // Max 0.9 units per 50ms event (sprint + scooter is ~0.68). Anything faster is rejected.
+    if (Math.hypot(nx - p.x, nz - p.z) > 0.9) return;
+    p.x = nx;
+    p.z = nz;
     p.y = clamp(Number(m.y) || 0, 0, 4);
     p.ry = Number(m.ry) || 0;
     p.sprint = !!m.sprint;
+    if (p.hidden && !nearCrate(p, 2.4)) p.hidden = false;
   });
 
   s.on("attack", () => {
     const a = playerOf(s);
     if (!a || a.dead) return;
+    a.hidden = false;
     const now = Date.now(), w = weaponOf(a);
     const cd = w ? w.cd : COOLDOWN, range = w ? w.range : RANGE;
     if (now - a.lastAtk < cd) return;
@@ -268,7 +344,7 @@ io.on("connection", (s) => {
     }
     if (!best) return;
     const crit = a.rage >= 100;
-    let dmg = (w ? w.dmg : 12) + Math.floor(a.lv * 1.2);
+    let dmg = (w ? Math.round(w.dmg * 1.5) : 18) + Math.floor(a.lv * 2);
     if (crit) { dmg *= 2; a.rage = 0; }
     else a.rage = Math.min(100, a.rage + 8);
     a.hits++;
@@ -346,6 +422,118 @@ io.on("connection", (s) => {
     sendMe(p);
   });
 
+  s.on("shield", () => {
+    const p = playerOf(s);
+    if (!p || p.dead) return;
+    const now = Date.now();
+    if (now < p.shieldCd) return;
+    p.shieldUntil = now + 2000;
+    p.shieldCd = now + 8000;
+    p.hidden = false;
+  });
+
+  s.on("hide", () => {
+    const p = playerOf(s);
+    if (!p || p.dead) return;
+    if (!nearCrate(p, 2.4)) return s.emit("news", "Kutuya yaklaş");
+    p.hidden = true;
+  });
+
+  s.on("duelReq", (tid) => {
+    const a = playerOf(s);
+    if (!a || a.dead || a.duel) return;
+    const b = rooms[a.room].players[tid];
+    if (!b || b === a || b.dead || b.duel) return s.emit("news", "Oyuncu müsait değil");
+    io.to(b.id).emit("duelInvite", { from: s.id, name: a.name });
+    s.emit("news", `${b.name} oyuncusuna düello teklifi gönderildi`);
+  });
+
+  s.on("duelAccept", (fid) => {
+    const b = playerOf(s);
+    if (!b || b.dead || b.duel) return;
+    const a = rooms[b.room].players[fid];
+    if (!a || a.dead || a.duel) return;
+    a.duel = b.id;
+    b.duel = a.id;
+    a.duelEnd = b.duelEnd = Date.now() + DUEL_TIME;
+    a.x = DUEL_ARENA[0].x; a.z = DUEL_ARENA[0].z;
+    b.x = DUEL_ARENA[1].x; b.z = DUEL_ARENA[1].z;
+    a.hidden = b.hidden = false;
+    io.to(a.id).emit("duelStart", { vs: b.name });
+    io.to(b.id).emit("duelStart", { vs: a.name });
+    io.to(a.id).emit("respawn", { x: a.x, z: a.z });
+    io.to(b.id).emit("respawn", { x: b.x, z: b.z });
+  });
+
+  s.on("duelDecline", (fid) => {
+    const b = playerOf(s);
+    if (b) io.to(fid).emit("news", `${b.name} düelloyu reddetti`);
+  });
+
+  s.on("tradeReq", (tid) => {
+    const a = playerOf(s);
+    if (!a || a.trade) return;
+    const b = rooms[a.room].players[tid];
+    if (!b || b === a || b.trade || b.duel) return s.emit("news", "Oyuncu müsait değil");
+    if (Math.hypot(a.x - b.x, a.z - b.z) > TRADE_RANGE) return s.emit("news", "Takas için daha yakına git");
+    io.to(b.id).emit("tradeInvite", { from: s.id, name: a.name });
+  });
+
+  s.on("tradeAccept", (fid) => {
+    const b = playerOf(s);
+    if (!b || b.trade || b.duel) return;
+    const a = rooms[b.room].players[fid];
+    if (!a || a.trade || a.duel) return;
+    if (Math.hypot(a.x - b.x, a.z - b.z) > TRADE_RANGE + 2) return s.emit("news", "Takas için yakında olmalı");
+    const t = {
+      pa: a, pb: b,
+      offers: { [a.id]: { cash: 0, item: null, ok: false }, [b.id]: { cash: 0, item: null, ok: false } },
+    };
+    a.trade = t;
+    b.trade = t;
+    sendTrade(t);
+  });
+
+  s.on("tradeOffer", (d) => {
+    const p = playerOf(s);
+    const t = p && p.trade;
+    if (!t) return;
+    d = d || {};
+    const cash = Math.max(0, Math.min(p.cash, Math.floor(+d.cash || 0)));
+    let item = null;
+    if (d.item) {
+      if (!hasItem(d.item) || d.item === "default" || !(p.inv[d.item] > 0)) return;
+      item = d.item;
+    }
+    t.offers[p.id] = { cash, item, ok: false };
+    const other = t.pa === p ? t.pb : t.pa;
+    t.offers[other.id].ok = false;
+    sendTrade(t);
+  });
+
+  s.on("tradeConfirm", () => {
+    const p = playerOf(s);
+    const t = p && p.trade;
+    if (!t) return;
+    t.offers[p.id].ok = true;
+    const other = t.pa === p ? t.pb : t.pa;
+    if (!t.offers[other.id].ok) return sendTrade(t);
+    const a = t.pa, b = t.pb;
+    const oa = t.offers[a.id], ob = t.offers[b.id];
+    const valid = oa.cash <= a.cash && ob.cash <= b.cash && canGive(a, b, oa.item) && canGive(b, a, ob.item);
+    if (!valid) return endTrade(t, "Takas iptal: koşullar değişti");
+    transfer(a, b, oa);
+    transfer(b, a, ob);
+    endTrade(t, "Takas tamamlandı");
+    sendMe(a);
+    sendMe(b);
+  });
+
+  s.on("tradeCancel", () => {
+    const p = playerOf(s);
+    if (p && p.trade) endTrade(p.trade, "Takas iptal edildi");
+  });
+
   s.on("disconnect", () => leaveRoom(s));
 });
 
@@ -367,7 +555,7 @@ setInterval(() => {
         cash: p.cash, lv: p.lv, xp: p.xp, nxp: needXp(p.lv),
         k: p.kills, rank: rankOf(p), dead: p.dead,
         w: weaponOf(p) ? p.weapon : null,
-        cl: p.claw,
+        cl: p.claw, sh: p.shieldUntil > now, hid: p.hidden,
         sc: Math.max(0, p.scooterUntil - now),
       };
     }
@@ -379,6 +567,41 @@ setInterval(() => {
       .sort((a, b) => b.kills - a.kills)
       .slice(0, 5)
       .map((p) => ({ n: p.name, k: p.kills }));
+    for (const id in room.players) {
+      const p = room.players[id];
+      if (p.trade) {
+        const t = p.trade;
+        const gone = room.players[t.pa.id] !== t.pa || room.players[t.pb.id] !== t.pb;
+        if (gone || Math.hypot(t.pa.x - t.pb.x, t.pa.z - t.pb.z) > TRADE_RANGE + 4) endTrade(t, "Takas iptal edildi");
+      }
+      if (p.duel) {
+        const o = room.players[p.duel];
+        if (!o) { p.duel = null; continue; }
+        if (now > p.duelEnd) {
+          p.duel = null;
+          o.duel = null;
+          io.to(p.id).emit("duelEnd", "draw");
+          io.to(o.id).emit("duelEnd", "draw");
+        }
+      }
+    }
+    // Task zones: stand inside for the required time to get paid
+    for (const id in room.players) {
+      const p = room.players[id];
+      if (p.dead) continue;
+      for (const t of TASKS) {
+        if (Math.hypot(p.x - t.x, p.z - t.z) > 2) { p.taskProg[t.id] = 0; continue; }
+        if (now < (p.taskCd[t.id] || 0)) continue;
+        p.taskProg[t.id] = (p.taskProg[t.id] || 0) + TICK / 1000;
+        if (p.taskProg[t.id] >= t.time) {
+          p.taskProg[t.id] = 0;
+          p.taskCd[t.id] = now + t.cd;
+          p.cash += t.reward;
+          addXp(p, 25);
+          io.to(p.id).emit("news", `Görev tamam: ${t.name} +${t.reward}$`);
+        }
+      }
+    }
     io.to(rid).emit("state", { pl, nl, top });
     if (tickN % 20 === 0) for (const id in room.players) sendMe(room.players[id]);
   }
