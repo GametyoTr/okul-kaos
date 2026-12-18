@@ -12,10 +12,10 @@ const TICK = 50, W = 100, H = 100, NPC_PER_ROOM = 2;
 const RANGE = 3.4, ARC = 0.2, COOLDOWN = 450, SPIN_CD = 3000, SPIN_RANGE = 3.6, NPC_AGGRO = 18;
 const SHOP = { x: 50, z: 14 }, SHOP_RANGE = 6.5;
 const ROOMS = {
-  koridor: { name: "Koridor", cap: 30 },
-  sinif: { name: "Sınıf", cap: 30 },
-  kantin: { name: "Kantin", cap: 30 },
-  spor: { name: "Spor Salonu", cap: 30 },
+  koridor: { name: "Koridor", cap: 5 },
+  sinif: { name: "Sınıf", cap: 5 },
+  kantin: { name: "Kantin", cap: 5 },
+  spor: { name: "Spor Salonu", cap: 5 },
 };
 const ITEMS = {
   heal: { name: "Can İksiri", cat: "Yiyecek", price: 100, kind: "use" },
@@ -31,7 +31,7 @@ const ITEMS = {
   fire: { name: "Ateş Claw", cat: "Pençe", price: 1500, kind: "claw", color: 0xff6b00, tip: 0xffe066, glow: 0xff3300 },
 };
 const PALETTE = ["#e74c3c", "#e67e22", "#f1c40f", "#2ecc71", "#1abc9c", "#3498db", "#9b59b6", "#e84393", "#00cec9", "#fd79a8"];
-const NPC_NAMES = ["Öğrenci", "Okul Zombisi", "Koridor Canavarı", "Kantin Ağası"];
+const NPC_NAMES = ["Öğrenci", "zombisi", "Zorba keko", "Hırt"];
 
 const rooms = {};
 let tickN = 0;
