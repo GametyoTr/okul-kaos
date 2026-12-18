@@ -94,6 +94,7 @@ h1{font:900 26px sans-serif;letter-spacing:2px;color:#ffd166;margin-bottom:12px}
     <button class="ib" id="btnFs" title="Tam ekran">TAM EKRAN</button>
     <button class="ib" id="btnInv" title="Envanter (E)">ENV</button>
     <button class="ib" id="btnPl" title="Oyuncular (P)">OYUN</button>
+    <button class="ib" id="btnAuc" title="İhale (I)">İHALE</button>
     <button class="ib" id="btnLeave" title="Odalar">ODA</button>
   </div>
 
@@ -120,6 +121,7 @@ h1{font:900 26px sans-serif;letter-spacing:2px;color:#ffd166;margin-bottom:12px}
   <div class="ph"><h3>ENVANTER</h3><button class="ib" data-close="inv">X</button></div>
   <div id="invBody" class="grid"></div>
 </div>
+<div id="auc" class="panel hide"></div>
 <div id="plist" class="panel hide"></div>
 <div id="trade" class="panel hide"></div>
 <div id="shop" class="panel hide">
@@ -141,6 +143,7 @@ const ROOM_THEME = {
   sinif:   { sky: 0xf4ead2, wall: 0xe8d7b0, f1: "#f0e3c2", f2: "#b58b5a" },
   kantin:  { sky: 0xffd9b3, wall: 0xf2a86b, f1: "#ffffff", f2: "#d0342c" },
   spor:    { sky: 0x1d2633, wall: 0x34495e, f1: "#7d6ba6", f2: "#5a4a86" },
+  sokak:   { sky: 0x9fb8c8, wall: 0x7f8c8d, f1: "#6b6f75", f2: "#5a5e64" },
 };
 const CLAW_FALLBACK = { color: 0xf5f5f5, tip: 0xdddddd, glow: null };
 
@@ -148,7 +151,7 @@ let ITEMS = {}, started = false, myId = null, myName = "", myColor = "#fff", myR
 let myWeapon = null, myClaw = "default", myInv = {}, myChar = null, room = "koridor", roomsData = {};
 let mapGroup = null, camYaw = 0, lastA = 0, lastSpinC = 0, sendT = 0, drag = null, invCat = null, nearShopState = false;
 let me = { x: 50, y: 0, z: 50, ry: 0, vy: 0, dead: false, en: 100, sc: 0 };
-let CRATES = [], TASKS = [], lastPl = {}, shake = 0;
+let CRATES = [], TASKS = [], lastPl = {}, shake = 0, carMeshes = [], aucList = [];
 const keys = {}, ents = {}, floaters = [];
 const joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 };
 
@@ -408,6 +411,10 @@ function animChar(c, dt, moving, air) {
   c.pv.position.y = moving || air ? 0 : Math.sin(c.phase * 0.5) * 0.03;
   const fallX = c.dead ? -1.45 : 0;
   c.pv.rotation.x += (fallX - c.pv.rotation.x) * Math.min(1, dt * 6);
+  if (c.react > 0) {
+    c.react -= dt;
+    c.pv.rotation.z = Math.sin(c.react * 30) * 0.2 * Math.max(0, c.react);
+  } else c.pv.rotation.z = 0;
   // Pulsing glow on effect claws
   for (const g of c.claws) {
     if (g && g.userData.glow) {
@@ -420,6 +427,8 @@ function animChar(c, dt, moving, air) {
 // ---------- Map ----------
 function buildMap(id) {
   if (mapGroup) scene.remove(mapGroup);
+  carMeshes.forEach((g) => scene.remove(g));
+  carMeshes = [];
   mapGroup = new THREE.Group();
   scene.add(mapGroup);
   const T = ROOM_THEME[id];
@@ -436,6 +445,14 @@ function buildMap(id) {
   wall(W, 6, 1, W / 2, 3, 0); wall(W, 6, 1, W / 2, 3, H);
   wall(1, 6, H, 0, 3, H / 2); wall(1, 6, H, W, 3, H / 2);
 
+  if (id === "sokak") {
+    for (const z of [20, 50, 80]) add(mm(new THREE.BoxGeometry(W, 0.05, 6), 0x2c3e50, W / 2, 0.03, z));
+    for (let x = 6; x < W - 4; x += 16) {
+      add(mm(new THREE.CylinderGeometry(0.15, 0.15, 5, 6), 0x555555, x, 2.5, 35));
+      add(mm(new THREE.BoxGeometry(0.8, 0.3, 0.8), 0xffe066, x, 5, 35));
+    }
+    for (let x = 4; x < W - 4; x += 14) add(mm(new THREE.BoxGeometry(8, 5, 4), 0xc0a080, x, 2.5, H - 3));
+  }
   // Hiding crates
   for (const c of CRATES) {
     add(mm(new THREE.BoxGeometry(2.2, 2, 2.2), 0xa0703a, c.x, 1, c.z));
@@ -530,6 +547,20 @@ shopper.grp.position.set(SHOP.x, 0, SHOP.z);
 buildMap("koridor");
 
 // ---------- Entities ----------
+function syncCars(list) {
+  while (carMeshes.length < list.length) {
+    const g = new THREE.Group();
+    g.add(mm(new THREE.BoxGeometry(3.6, 1.2, 1.8), 0xe74c3c, 0, 0.8, 0));
+    g.add(mm(new THREE.BoxGeometry(2, 0.8, 1.6), 0x2c3e50, 0, 1.6, 0));
+    scene.add(g);
+    carMeshes.push(g);
+  }
+  carMeshes.forEach((g, i) => {
+    const c = list[i];
+    g.visible = !!c;
+    if (c) g.position.set(c.x, 0, c.z);
+  });
+}
 function upsertEnt(key, d, hostile) {
   const rank = d.rank || "rookie", w = d.w || null, cl = d.cl || "default";
   let e = ents[key];
@@ -785,6 +816,50 @@ function renderTrade(t) {
   $("tno").onclick = () => socket.emit("tradeCancel");
 }
 
+// ---------- Auction ----------
+socket.on("auctions", (l) => {
+  aucList = l;
+  if ($("aucRows") && !$("auc").classList.contains("hide")) renderAucRows();
+});
+function renderAucForm() {
+  const opts = Object.entries(ITEMS)
+    .filter(([id]) => id !== "default" && myInv[id] > 0)
+    .map(([id, it]) => `<option value="${id}">${it.name} x${myInv[id]}</option>`).join("");
+  $("aucForm").innerHTML = `<div class="card2" style="min-height:0">
+    <select id="aItem" style="padding:8px;border-radius:8px"><option value="">Eşya seç</option>${opts}</select>
+    <input id="aPrice" type="number" min="10" placeholder="Başlangıç fiyatı" style="padding:8px;border-radius:8px;margin:4px 0">
+    <button class="btn-l" id="aPost">İlan Ver (2 dk)</button></div>`;
+  $("aPost").onclick = () => socket.emit("auctionPost", { item: $("aItem").value, price: +$("aPrice").value || 0 });
+}
+function renderAucRows() {
+  $("aucRows").innerHTML = aucList.length ? aucList.map((a) => {
+    const cur = a.bid || a.min, next = a.bid ? a.bid + 10 : a.min;
+    const name = ITEMS[a.item] ? ITEMS[a.item].name : a.item;
+    return `<div class="card2"><div>${name}</div><em>$${cur}</em>
+      <div class="badge">Satıcı: ${a.seller}</div>
+      <div class="badge">${a.bidder ? "Son teklif: " + a.bidder : "Teklif yok"} · ${Math.ceil(a.left / 1000)} sn</div>
+      <button class="btn-l" data-bid="${a.id}" data-amt="${next}">$${next} teklif ver</button></div>`;
+  }).join("") : '<div class="card2">İlan yok</div>';
+}
+function toggleAuc() {
+  if (!started) return;
+  const el = $("auc");
+  const open = el.classList.contains("hide");
+  el.classList.toggle("hide", !open);
+  if (open) {
+    el.innerHTML = `<div class="ph"><h3>İHALE</h3><button class="ib" data-close="auc">X</button></div>
+      <div class="grid"><div id="aucForm" style="display:contents"></div><div id="aucRows" style="display:contents"></div></div>`;
+    renderAucForm();
+    renderAucRows();
+  }
+}
+$("btnAuc").onclick = toggleAuc;
+$("auc").addEventListener("click", (e) => {
+  if (e.target.closest("[data-close]")) return $("auc").classList.add("hide");
+  const b = e.target.closest("[data-bid]");
+  if (b) socket.emit("auctionBid", { id: +b.dataset.bid, amount: +b.dataset.amt });
+});
+
 // ---------- Panels ----------
 window.buy = (id) => socket.emit("buy", id);
 
@@ -932,6 +1007,7 @@ socket.on("me", (d) => {
 socket.on("state", (s) => {
   if (!started) return;
   lastPl = s.pl;
+  syncCars(s.cars || []);
   if (!$("plist").classList.contains("hide")) renderPlayers();
   const seen = {};
   for (const id in s.pl) {
@@ -954,6 +1030,7 @@ socket.on("state", (s) => {
 socket.on("hit", (d) => floater(d.x, d.y, d.z, (d.crit ? "KRİTİK " : "") + "-" + d.v, d.crit ? "#ffd166" : "#fff"));
 socket.on("hurt", () => {
   shake = 0.25;
+  if (myChar) myChar.react = 0.3;
   $("flash").classList.add("on");
   setTimeout(() => $("flash").classList.remove("on"), 180);
 });
@@ -1005,6 +1082,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "KeyE") toggleInv();
   if (e.code === "KeyQ") socket.emit("shield");
   if (e.code === "KeyP") togglePlayers();
+  if (e.code === "KeyI") toggleAuc();
 
 });
 addEventListener("keyup", (e) => { keys[e.code] = false; });
