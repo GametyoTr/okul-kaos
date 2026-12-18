@@ -106,7 +106,7 @@ h1{font:900 26px sans-serif;letter-spacing:2px;color:#ffd166;margin-bottom:12px}
     <button class="pb" id="pC">C<small>Can iksiri</small></button>
     <button class="pb" id="pA">VUR</button>
     <button class="pb" id="pS">KALKAN<small>Q</small></button>
-    <button class="pb" id="pF">SAKLAN<small>F</small></button>
+
   </div>
   <div id="joy"><div id="knob"></div></div>
   <button id="mk" class="hide">MARKET</button>
@@ -249,10 +249,10 @@ function makeClaws(id) {
   for (let i = -1; i <= 1; i++) {
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.05, L, 5), body);
     cone.rotation.x = rot;
-    cone.position.set(i * 0.12, -1.02 + dirY * L / 2, 0.22 + dirZ * L / 2);
+    cone.position.set(i * 0.05, -1.02 + dirY * L / 2, 0.22 + dirZ * L / 2);
     g.add(cone);
     const tip = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), tipM);
-    tip.position.set(i * 0.12, -1.02 + dirY * L, 0.22 + dirZ * L);
+    tip.position.set(i * 0.05, -1.02 + dirY * L, 0.22 + dirZ * L);
     g.add(tip);
   }
   const fist = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshLambertMaterial({ color: 0xf6cfa0 }));
@@ -536,6 +536,7 @@ function upsertEnt(key, d, hostile) {
   if (!e || e.rank !== rank) {
     if (e) removeChar(e.c);
     const c = makeChar(d.c, rank, d.n, { weapon: w, claw: cl, hostile });
+    if (d.boss) c.grp.scale.setScalar(1.8);
     e = ents[key] = { c, rank, tx: d.x, ty: d.y || 0, tz: d.z, tr: d.ry || 0, dead: false, w, cl };
     c.grp.position.set(d.x, d.y || 0, d.z);
   }
@@ -852,7 +853,7 @@ $("btnFs").onclick = () => {
 // ---------- Login / rooms ----------
 function renderRooms() {
   $("rooms").innerHTML = Object.entries(roomsData).map(([id, r]) =>
-    `<button class="rb${id === room ? " sel" : ""}" data-id="${id}">${r.name}<small>${r.count}/${r.cap}</small></button>`).join("");
+    `<button class="rb${id === room ? " sel" : ""}" data-id="${id}">${r.name}<small>${r.count}/${r.cap}${r.minLv > 1 ? " · Lv" + r.minLv : ""}</small></button>`).join("");
 }
 $("rooms").onclick = (e) => {
   const b = e.target.closest(".rb");
@@ -1004,14 +1005,14 @@ addEventListener("keydown", (e) => {
   if (e.code === "KeyE") toggleInv();
   if (e.code === "KeyQ") socket.emit("shield");
   if (e.code === "KeyP") togglePlayers();
-  if (e.code === "KeyF") socket.emit("hide");
+
 });
 addEventListener("keyup", (e) => { keys[e.code] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 
 const pA = $("pA"), pB = $("pB"), pC = $("pC"), pD = $("pD"), pS = $("pS"), pF = $("pF");
 pS.addEventListener("pointerdown", (e) => { e.preventDefault(); if (started) socket.emit("shield"); });
-pF.addEventListener("pointerdown", (e) => { e.preventDefault(); if (started) socket.emit("hide"); });
+
 pA.addEventListener("pointerdown", (e) => { e.preventDefault(); attack(); });
 pB.addEventListener("pointerdown", (e) => { e.preventDefault(); spin(); });
 pC.addEventListener("pointerdown", (e) => { e.preventDefault(); if (started) socket.emit("quickHeal"); });
