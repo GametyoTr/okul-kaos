@@ -16,6 +16,7 @@ const ROOMS = {
   sinif: { name: "Sınıf", cap: 30, minLv: 3 },
   kantin: { name: "Kantin", cap: 30, minLv: 5 },
   spor: { name: "Spor Salonu", cap: 30, minLv: 8 },
+  sokak: { name: "Sokak", cap: 30, minLv: 10 },
 };
 const ITEMS = {
   heal: { name: "Can İksiri", cat: "Yiyecek", price: 100, kind: "use" },
@@ -76,6 +77,30 @@ function cleanStats(s) {
   };
 }
 
+let auctions = [], auctionId = 1;
+const isOnline = (p) => !!p && !!rooms[p.room] && rooms[p.room].players[p.id] === p;
+
+function auctionView(now) {
+  return auctions.map((a) => ({
+    id: a.id, item: a.item, seller: a.seller.name, min: a.min,
+    bid: a.bid, bidder: a.bidder ? a.bidder.name : null, left: Math.max(0, a.end - now),
+  }));
+}
+
+function finishAuction(a) {
+  auctions = auctions.filter((x) => x !== a);
+  if (a.bidder && isOnline(a.bidder)) {
+    a.bidder.inv[a.item] = (a.bidder.inv[a.item] || 0) + 1;
+    if (isOnline(a.seller)) a.seller.cash += a.bid;
+    io.to(a.bidder.id).emit("news", `İhale kazandın: ${ITEMS[a.item].name}`);
+    sendMe(a.bidder);
+  } else if (isOnline(a.seller)) {
+    a.seller.inv[a.item] = (a.seller.inv[a.item] || 0) + 1;
+    io.to(a.seller.id).emit("news", "İhale teklifsiz bitti, eşyan geri geldi");
+    sendMe(a.seller);
+  }
+}
+
 function makeNpc(i) {
   const sp = spawnPoint();
   return {
@@ -84,7 +109,10 @@ function makeNpc(i) {
   };
 }
 for (const id in ROOMS) {
-  rooms[id] = { players: {}, npcs: [] };
+  rooms[id] = {
+    players: {}, npcs: [],
+    cars: id === "sokak" ? [0, 1, 2].map((i) => ({ x: 0, z: 20 + i * 30, dir: i % 2 ? 1 : -1, speed: 0.35 + i * 0.1, cd: {} })) : [],
+  };
   for (let i = 0; i < NPC_PER_ROOM; i++) rooms[id].npcs.push(makeNpc(i));
   rooms[id].npcs.push({
     id: "b" + id, name: "Okul Müdürü", color: "#8e0000", x: 50, z: 50, ry: 0,
@@ -536,6 +564,45 @@ io.on("connection", (s) => {
     if (p && p.trade) endTrade(p.trade, "Takas iptal edildi");
   });
 
+  s.on("auctionPost", (d) => {
+    const p = playerOf(s);
+    if (!p || p.dead) return;
+    d = d || {};
+    if (!hasItem(d.item) || d.item === "default" || !(p.inv[d.item] > 0)) return s.emit("news", "Geçerli bir eşya seç");
+    const min = Math.floor(+d.price || 0);
+    if (min < 10 || min > 100000) return s.emit("news", "Fiyat 10 ile 100000 arasında olmalı");
+    if (auctions.filter((a) => a.seller === p).length >= 3) return s.emit("news", "En fazla 3 ilanın olabilir");
+    p.inv[d.item]--;
+    if (p.inv[d.item] <= 0) {
+      if (p.weapon === d.item) p.weapon = null;
+      if (p.claw === d.item) p.claw = "default";
+    }
+    auctions.push({ id: auctionId++, item: d.item, seller: p, min, bid: 0, bidder: null, end: Date.now() + 120000 });
+    sendMe(p);
+  });
+
+  s.on("auctionBid", (d) => {
+    const p = playerOf(s);
+    if (!p || p.dead) return;
+    d = d || {};
+    const a = auctions.find((x) => x.id === +d.id);
+    if (!a) return;
+    if (a.seller === p) return s.emit("news", "Kendi ilanına teklif veremezsin");
+    const need = a.bid ? a.bid + 10 : a.min;
+    const amt = Math.floor(+d.amount || 0);
+    if (amt < need) return s.emit("news", `En az $${need} teklif ver`);
+    if (p.cash < amt) return s.emit("news", "Yetersiz para");
+    if (a.bidder && isOnline(a.bidder)) {
+      a.bidder.cash += a.bid;
+      io.to(a.bidder.id).emit("news", "Teklifin geçildi, paran iade edildi");
+      sendMe(a.bidder);
+    }
+    p.cash -= amt;
+    a.bidder = p;
+    a.bid = amt;
+    sendMe(p);
+  });
+
   s.on("disconnect", () => leaveRoom(s));
 });
 
@@ -587,6 +654,26 @@ setInterval(() => {
         }
       }
     }
+    for (const c of room.cars) {
+      c.x += c.dir * c.speed;
+      if (c.x > W + 5) c.x = -5;
+      if (c.x < -5) c.x = W + 5;
+      for (const id in room.players) {
+        const p = room.players[id];
+        if (p.dead || now < (c.cd[id] || 0)) continue;
+        if (Math.abs(p.z - c.z) < 1.6 && Math.abs(p.x - c.x) < 2.6) {
+          c.cd[id] = now + 2000;
+          const dmg = p.shieldUntil > now ? 7 : 35;
+          p.hp -= dmg;
+          p.z = clamp(p.z < c.z ? p.z - 2.5 : p.z + 2.5, 1, H - 1);
+          io.to(p.id).emit("respawn", { x: p.x, z: p.z });
+          io.to(p.id).emit("hurt", "Araba");
+          io.to(rid).emit("hit", { x: p.x, y: 2, z: p.z, v: dmg, crit: false });
+          io.to(rid).emit("news", `${p.name} arabaya çarptı!`);
+          if (p.hp <= 0) killPlayer(room, null, p);
+        }
+      }
+    }
     // Task zones: stand inside for the required time to get paid
     for (const id in room.players) {
       const p = room.players[id];
@@ -604,9 +691,15 @@ setInterval(() => {
         }
       }
     }
-    io.to(rid).emit("state", { pl, nl, top });
+    io.to(rid).emit("state", { pl, nl, top, cars: room.cars.map((c) => ({ x: c.x, z: c.z })) });
     if (tickN % 20 === 0) for (const id in room.players) sendMe(room.players[id]);
   }
 }, TICK);
 
-server.listen(process.env.PORT || 3000, () => console.log("Hazır"));
+setInterval(() => {
+  const now = Date.now();
+  for (const a of [...auctions]) if (now >= a.end) finishAuction(a);
+  io.emit("auctions", auctionView(now));
+}, 1000);
+
+server.listen(process.env.PORT || 3000, () => console.log("Hırt Okulu hazır"));
