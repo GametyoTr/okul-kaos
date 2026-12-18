@@ -17,10 +17,10 @@ h1{font:900 26px sans-serif;letter-spacing:2px;color:#ffd166;margin-bottom:12px}
 .rb small{display:block;font-weight:400;opacity:.65;margin-top:2px}
 .rb.sel{border-color:#ffd166;background:#2a2410}
 .card input{width:100%;padding:12px;margin:5px 0;border-radius:10px;border:1px solid #334;background:#0e1322;color:#fff;font-size:16px}
-.btn-l{cursor:pointer;border:0;border-radius:10px;padding:12px;font:800 15px sans-serif;color:#fff;background:#2c3e66;width:100%}
-.big{background:linear-gradient(#2ecc71,#1e8f4e);font-size:18px;margin-bottom:10px}
-.row{display:flex;gap:8px;margin-top:6px}.row .btn-l{flex:1}
-.sep{font-size:12px;opacity:.6;margin:8px 0 2px}
+.card input:disabled{opacity:.7}
+.btn-l{cursor:pointer;border:0;border-radius:10px;padding:12px;font:800 15px sans-serif;color:#fff;background:#2c3e66;width:100%;margin-top:6px}
+.big{background:linear-gradient(#2ecc71,#1e8f4e);font-size:18px}
+.danger{background:#7a2e2e;font-size:13px;margin-top:10px}
 #err{color:#ff7675;min-height:18px;margin-top:8px;font-size:13px}
 .ui{position:fixed;pointer-events:none}
 #stats{left:12px;top:12px;width:230px}
@@ -72,11 +72,9 @@ h1{font:900 26px sans-serif;letter-spacing:2px;color:#ffd166;margin-bottom:12px}
   <div class="card">
     <h1>SCHOOL ARENA</h1>
     <div id="rooms"></div>
-    <button id="quick" class="btn-l big">HIZLI GİRİŞ</button>
-    <div class="sep">veya hesabın varsa</div>
-    <input id="u" maxlength="12" placeholder="Kullanıcı adı" autocomplete="username">
-    <input id="p" type="password" maxlength="40" placeholder="Şifre" autocomplete="current-password">
-    <div class="row"><button id="login-btn" class="btn-l">Giriş</button><button id="reg-btn" class="btn-l">Kayıt Ol</button></div>
+    <input id="nm" maxlength="12" placeholder="İsim (3-12 karakter)" autocomplete="off">
+    <button id="join" class="btn-l big">OYNA</button>
+    <button id="del" class="btn-l danger hide">Hesabı Sil</button>
     <div id="err"></div>
   </div>
 </div>
@@ -131,20 +129,35 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const socket = io();
 const W = 100, H = 100, SHOP = { x: 50, z: 14 };
 const RANK_NAME = { rookie: "ÇAYLAK", pro: "PRO", vip: "VIP" };
-const CATS = ["Yiyecek", "Silah", "Eşya"];
+const CATS = ["Yiyecek", "Silah", "Pençe", "Eşya"];
 const ROOM_THEME = {
   koridor: { sky: 0xb9d3e6, wall: 0xc7d3dc, f1: "#e9edf0", f2: "#4f77a0" },
   sinif:   { sky: 0xf4ead2, wall: 0xe8d7b0, f1: "#f0e3c2", f2: "#b58b5a" },
   kantin:  { sky: 0xffd9b3, wall: 0xf2a86b, f1: "#ffffff", f2: "#d0342c" },
   spor:    { sky: 0x1d2633, wall: 0x34495e, f1: "#7d6ba6", f2: "#5a4a86" },
 };
+const CLAW_FALLBACK = { color: 0xf5f5f5, tip: 0xdddddd, glow: null };
 
 let ITEMS = {}, started = false, myId = null, myName = "", myColor = "#fff", myRank = "rookie";
-let myWeapon = null, myInv = {}, myChar = null, myScoot = 0, room = "koridor", roomsData = {};
-let mapGroup = null, camYaw = 0, lastA = 0, lastSpinC = 0, sendT = 0, drag = null, nearShop = false, invCat = null;
+let myWeapon = null, myClaw = "default", myInv = {}, myChar = null, room = "koridor", roomsData = {};
+let mapGroup = null, camYaw = 0, lastA = 0, lastSpinC = 0, sendT = 0, drag = null, invCat = null, nearShopState = false;
 let me = { x: 50, y: 0, z: 50, ry: 0, vy: 0, dead: false, en: 100, sc: 0 };
 const keys = {}, ents = {}, floaters = [];
 const joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 };
+
+// ---------- Profile (saved locally, name locked once created) ----------
+function loadProfile() {
+  try { return JSON.parse(localStorage.getItem("sa_profile") || "null"); } catch (e) { return null; }
+}
+let profile = loadProfile();
+function saveProfile() {
+  if (profile) localStorage.setItem("sa_profile", JSON.stringify(profile));
+}
+if (profile) {
+  $("nm").value = profile.name;
+  $("nm").disabled = true;
+  $("del").classList.remove("hide");
+}
 
 // ---------- Three.js ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: true });
@@ -197,20 +210,65 @@ function labelSprite(text, color, w = 2.6, h = 0.65) {
   return s;
 }
 
-// ---------- Weapons & claws ----------
-function makeClaws() {
+// ---------- Glow / claws ----------
+let glowTex = null;
+function glowSprite(col) {
+  if (!glowTex) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const g = c.getContext("2d");
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(255,255,255,1)");
+    gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    glowTex = new THREE.CanvasTexture(c);
+  }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  }));
+  s.scale.set(0.7, 0.7, 1);
+  return s;
+}
+
+// Short claws. Base sits at the hand, tips point forward and down.
+function makeClaws(id) {
+  const it = ITEMS[id] || CLAW_FALLBACK;
   const g = new THREE.Group();
-  const mat = new THREE.MeshLambertMaterial({ color: 0xf5f5f5 });
-  const dirY = -0.296, dirZ = 0.955, half = 0.6;
+  const body = new THREE.MeshLambertMaterial({
+    color: it.color, emissive: it.glow || 0x000000, emissiveIntensity: it.glow ? 0.45 : 0,
+  });
+  const tipM = new THREE.MeshLambertMaterial({ color: it.tip });
+  const dirY = -0.296, dirZ = 0.955, L = 0.7, rot = Math.PI / 2 + 0.3;
   for (let i = -1; i <= 1; i++) {
-    const cl = new THREE.Mesh(new THREE.ConeGeometry(0.06, 1.2, 6), mat);
-    cl.rotation.x = Math.PI / 2 + 0.3;
-    cl.position.set(i * 0.12, -1.02 + dirY * half, 0.22 + dirZ * half);
-    g.add(cl);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.05, L, 5), body);
+    cone.rotation.x = rot;
+    cone.position.set(i * 0.12, -1.02 + dirY * L / 2, 0.22 + dirZ * L / 2);
+    g.add(cone);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), tipM);
+    tip.position.set(i * 0.12, -1.02 + dirY * L, 0.22 + dirZ * L);
+    g.add(tip);
+  }
+  if (it.glow) {
+    const s = glowSprite(it.glow);
+    s.position.set(0, -1.02 + dirY * L, 0.22 + dirZ * L);
+    g.add(s);
+    g.userData.glow = s;
   }
   return g;
 }
 
+function setClaw(c, id) {
+  c.clawId = id || "default";
+  for (let i = 0; i < 2; i++) {
+    if (c.claws[i]) c.arms[i].remove(c.claws[i]);
+    const g = makeClaws(c.clawId);
+    c.arms[i].add(g);
+    c.claws[i] = g;
+  }
+  c.claws[1].visible = !c.wpn;
+}
+
+// ---------- Weapons ----------
 function weaponMesh(id) {
   const g = new THREE.Group();
   if (id === "sopa") {
@@ -224,7 +282,6 @@ function weaponMesh(id) {
   }
   return g;
 }
-
 function setWeapon(c, id) {
   if (c.wpn) { c.arms[1].remove(c.wpn); c.wpn = null; }
   c.claws[1].visible = !id;
@@ -259,7 +316,7 @@ function makeChar(color, rank, name, opts = {}) {
   }
   add(new THREE.BoxGeometry(0.28, 0.05, 0.04), 0x8e2c2c, 0, 2.2, 0.37);
 
-  const legs = [], arms = [], claws = [];
+  const legs = [], arms = [];
   for (const s of [-1, 1]) {
     const lp = new THREE.Group();
     lp.position.set(0.23 * s, 1, 0);
@@ -273,10 +330,7 @@ function makeChar(color, rank, name, opts = {}) {
     pv.add(ap);
     add(new THREE.BoxGeometry(0.28, 0.9, 0.28), color, 0, -0.45, 0, ap);
     add(new THREE.BoxGeometry(0.22, 0.22, 0.22), skin, 0, -0.98, 0, ap);
-    const cg = makeClaws();
-    ap.add(cg);
     arms.push(ap);
-    claws.push(cg);
   }
 
   if (rank === "pro") add(new THREE.BoxGeometry(0.8, 0.1, 0.8), 0xf1c40f, 0, 2.55, 0);
@@ -299,7 +353,8 @@ function makeChar(color, rank, name, opts = {}) {
   fill.scale.set(1.4, 0.1, 1); fill.position.y = 3.3; ov.add(fill);
   scene.add(ov);
 
-  const c = { grp, pv, legs, arms, claws, ov, fill, rank, wpn: null, swing: 0, spin: 0, phase: 0 };
+  const c = { grp, pv, legs, arms, claws: [], ov, fill, rank, wpn: null, clawId: null, swing: 0, spin: 0, phase: 0 };
+  setClaw(c, opts.claw || "default");
   if (opts.weapon) setWeapon(c, opts.weapon);
   return c;
 }
@@ -335,6 +390,13 @@ function animChar(c, dt, moving, air) {
     c.spin -= dt;
     c.pv.rotation.y = (1 - Math.max(0, c.spin) / 0.5) * Math.PI * 2;
   } else c.pv.rotation.y = 0;
+  // Pulsing glow on effect claws
+  for (const g of c.claws) {
+    if (g && g.userData.glow) {
+      const p = 0.9 + 0.25 * Math.sin(c.phase * 1.5);
+      g.userData.glow.scale.set(0.7 * p, 0.7 * p, 1);
+    }
+  }
 }
 
 // ---------- Map ----------
@@ -401,15 +463,16 @@ buildMap("koridor");
 
 // ---------- Entities ----------
 function upsertEnt(key, d, hostile) {
-  const rank = d.rank || "rookie", w = d.w || null;
+  const rank = d.rank || "rookie", w = d.w || null, cl = d.cl || "default";
   let e = ents[key];
   if (!e || e.rank !== rank) {
     if (e) removeChar(e.c);
-    const c = makeChar(d.c, rank, d.n, { weapon: w, hostile });
-    e = ents[key] = { c, rank, tx: d.x, ty: d.y || 0, tz: d.z, tr: d.ry || 0, dead: false, w: null };
+    const c = makeChar(d.c, rank, d.n, { weapon: w, claw: cl, hostile });
+    e = ents[key] = { c, rank, tx: d.x, ty: d.y || 0, tz: d.z, tr: d.ry || 0, dead: false, w, cl };
     c.grp.position.set(d.x, d.y || 0, d.z);
   }
   if (e.w !== w) { setWeapon(e.c, w); e.w = w; }
+  if (e.cl !== cl) { setClaw(e.c, cl); e.cl = cl; }
   e.tx = d.x; e.ty = d.y || 0; e.tz = d.z; e.tr = d.ry || 0;
   e.dead = !!d.dead || d.hp <= 0;
   setHpBar(e.c, d.hp, d.mhp);
@@ -433,10 +496,11 @@ function animEnt(e, dt) {
 function syncMe(d) {
   if (d.rank !== myRank) {
     removeChar(myChar);
-    myChar = makeChar(myColor, d.rank, myName, { weapon: myWeapon });
+    myChar = makeChar(myColor, d.rank, myName, { weapon: myWeapon, claw: myClaw });
     myRank = d.rank;
   }
   if (d.w !== myWeapon) { myWeapon = d.w; setWeapon(myChar, myWeapon); }
+  if (d.cl !== myClaw) { myClaw = d.cl; setClaw(myChar, myClaw); }
   me.en = d.en;
   me.dead = d.dead;
   me.sc = d.sc;
@@ -522,7 +586,6 @@ function updateCam(dt) {
   camera.lookAt(tx, ty, tz);
 }
 
-let nearShopState = false;
 function updateShop() {
   const near = started && !me.dead && Math.hypot(me.x - SHOP.x, me.z - SHOP.z) < 6.5;
   if (near !== nearShopState) {
@@ -563,26 +626,36 @@ function news(t) {
   setTimeout(() => el.remove(), 4500);
 }
 
-// ---------- Shop previews ----------
+// ---------- Shop / item previews ----------
 const pvR = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 pvR.setSize(128, 128, false);
 const pvCache = {};
-function previewUrl(id) {
-  if (pvCache[id]) return pvCache[id];
+function previewUrl(id, kind) {
+  const key = kind + ":" + id;
+  if (pvCache[key]) return pvCache[key];
   const sc = new THREE.Scene();
   sc.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.3));
   const d = new THREE.DirectionalLight(0xffffff, 0.9);
   d.position.set(2, 3, 4);
   sc.add(d);
-  const g = weaponMesh(id);
-  g.position.set(0, -0.6, 0);
-  g.rotation.set(0.25, 0.7, -0.55);
-  sc.add(g);
+  const holder = new THREE.Group();
+  if (kind === "claw") {
+    const g = makeClaws(id);
+    g.position.set(0, 1.2, -0.55);
+    holder.add(g);
+    holder.rotation.set(0.4, 0.6, 0);
+  } else {
+    const g = weaponMesh(id);
+    g.position.set(0, -0.6, 0);
+    g.rotation.set(0.25, 0.7, -0.55);
+    holder.add(g);
+  }
+  sc.add(holder);
   const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
   cam.position.set(0, 0.5, 4.5);
   cam.lookAt(0, 0, 0);
   pvR.render(sc, cam);
-  return (pvCache[id] = pvR.domElement.toDataURL());
+  return (pvCache[key] = pvR.domElement.toDataURL());
 }
 
 // ---------- Panels ----------
@@ -590,9 +663,11 @@ window.buy = (id) => socket.emit("buy", id);
 
 function renderShop() {
   $("shopBody").innerHTML = Object.entries(ITEMS).map(([id, it]) => {
-    const owned = it.kind === "weapon" && myInv[id] ? '<div class="eq">SAHİPSİN</div>' : "";
-    const img = it.kind === "weapon" ? `<img src="${previewUrl(id)}" width="90" height="90" style="margin:0 auto">` : "";
-    return `<div class="card2"><div>${it.name}</div><div class="badge">${it.cat}</div>${img}${owned}<em>$${it.price}</em><button class="btn-l" onclick="buy('${id}')">Satın al</button></div>`;
+    const owned = it.kind !== "use" && myInv[id] ? '<div class="eq">SAHİPSİN</div>' : "";
+    const img = it.kind === "weapon" || it.kind === "claw"
+      ? `<img src="${previewUrl(id, it.kind)}" width="90" height="90" style="margin:0 auto">` : "";
+    const price = it.price ? `$${it.price}` : "Ücretsiz";
+    return `<div class="card2"><div>${it.name}</div><div class="badge">${it.cat}</div>${img}${owned}<em>${price}</em><button class="btn-l" onclick="buy('${id}')">Satın al</button></div>`;
   }).join("");
 }
 
@@ -606,13 +681,16 @@ function renderInv() {
   } else {
     const items = Object.entries(ITEMS).filter(([id, it]) => it.cat === invCat && myInv[id] > 0);
     const back = `<div class="card2" data-back="1"><div>← Geri</div><div class="badge">${invCat}</div></div>`;
-    const list = items.length ? items.map(([id, it]) => `
-      <div class="card2" data-id="${id}">
+    const list = items.length ? items.map(([id, it]) => {
+      const equipped = (it.kind === "weapon" && myWeapon === id) || (it.kind === "claw" && myClaw === id);
+      const hint = it.kind === "weapon" ? "Kuşan / çıkar" : it.kind === "claw" ? "Pençeyi tak" : "Kullan";
+      return `<div class="card2" data-id="${id}">
         <div>${it.name}</div>
         <em>x${myInv[id]}</em>
-        <div class="eq">${myWeapon === id ? "KUŞANILI" : ""}</div>
-        <div class="badge">${it.kind === "weapon" ? "Kuşan / çıkar" : "Kullan"}</div>
-      </div>`).join("") : '<div class="card2">Boş</div>';
+        <div class="eq">${equipped ? "KUŞANILI" : ""}</div>
+        <div class="badge">${hint}</div>
+      </div>`;
+    }).join("") : '<div class="card2">Boş</div>';
     body.innerHTML = back + list;
   }
 }
@@ -623,7 +701,8 @@ $("invBody").onclick = (e) => {
   else if (b) { invCat = null; renderInv(); }
   else if (i) {
     const it = ITEMS[i.dataset.id];
-    socket.emit(it.kind === "weapon" ? "equip" : "use", i.dataset.id);
+    const ev = it.kind === "weapon" ? "equip" : it.kind === "claw" ? "claw" : "use";
+    socket.emit(ev, i.dataset.id);
   }
 };
 
@@ -662,14 +741,18 @@ socket.on("connect", refreshRooms);
 setInterval(() => { if (!started) refreshRooms(); }, 2500);
 refreshRooms();
 
-function go(mode) {
+$("join").onclick = () => {
   $("err").textContent = "";
-  socket.emit("auth", { mode, room, user: $("u").value.trim(), pass: $("p").value });
-}
-$("quick").onclick = () => go("guest");
-$("login-btn").onclick = () => go("login");
-$("reg-btn").onclick = () => go("register");
-$("p").addEventListener("keydown", (e) => { if (e.key === "Enter") go("login"); });
+  const name = profile ? profile.name : $("nm").value.trim();
+  if (name.length < 3) { $("err").textContent = "İsim en az 3 karakter"; return; }
+  socket.emit("auth", { room, name, stats: profile ? profile.stats : null });
+};
+$("nm").addEventListener("keydown", (e) => { if (e.key === "Enter") $("join").click(); });
+$("del").onclick = () => {
+  if (!confirm("Hesap ve tüm ilerleme silinsin mi?")) return;
+  localStorage.removeItem("sa_profile");
+  location.reload();
+};
 socket.on("authErr", (m) => { $("err").textContent = m; });
 
 function leaveToLogin() {
@@ -691,12 +774,19 @@ $("btnLeave").onclick = leaveToLogin;
 
 socket.on("authOk", (d) => {
   myId = d.id; myName = d.name; myColor = d.color; myRank = d.rank;
-  myWeapon = null; myInv = {};
+  myWeapon = null; myClaw = "default"; myInv = {};
   ITEMS = d.items; room = d.room;
+  if (!profile) {
+    profile = { name: d.name, stats: null };
+    saveProfile();
+    $("nm").value = d.name;
+    $("nm").disabled = true;
+    $("del").classList.remove("hide");
+  }
   buildMap(d.room);
   Object.keys(ents).forEach((k) => { removeChar(ents[k].c); delete ents[k]; });
   if (myChar) removeChar(myChar);
-  myChar = makeChar(myColor, myRank, myName);
+  myChar = makeChar(myColor, myRank, myName, { claw: myClaw });
   me = { x: d.x, y: 0, z: d.z, ry: 0, vy: 0, dead: false, en: 100, sc: 0 };
   started = true;
   $("login").classList.add("hide");
@@ -707,6 +797,7 @@ socket.on("authOk", (d) => {
 // ---------- Network ----------
 socket.on("me", (d) => {
   myInv = d.inv || {};
+  if (profile && d.stats) { profile.stats = d.stats; saveProfile(); }
   if (!$("inv").classList.contains("hide")) renderInv();
   if (!$("shop").classList.contains("hide")) renderShop();
 });
@@ -716,7 +807,7 @@ socket.on("state", (s) => {
   const seen = {};
   for (const id in s.pl) {
     const d = s.pl[id];
-    if (id === myId) { syncMe(d); continue; }
+    if (id === socket.id) { syncMe(d); continue; }
     seen["p" + id] = 1;
     upsertEnt("p" + id, d, false);
   }
@@ -737,14 +828,15 @@ socket.on("hurt", () => {
   setTimeout(() => $("flash").classList.remove("on"), 180);
 });
 socket.on("news", news);
-socket.on("swing", (id) => {
-  if (id === myId) return;
-  const e = ents["p" + id];
+// Keys are "p<socketId>" for players and "n<npcId>" for NPCs
+socket.on("swing", (key) => {
+  if (key === "p" + socket.id) return;
+  const e = ents[key];
   if (e) e.c.swing = 0.35;
 });
-socket.on("spin", (id) => {
-  if (id === myId) return;
-  const e = ents["p" + id];
+socket.on("spin", (key) => {
+  if (key === "p" + socket.id) return;
+  const e = ents[key];
   if (e) e.c.spin = 0.5;
 });
 socket.on("dead", (k) => {
