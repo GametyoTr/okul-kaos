@@ -12,10 +12,10 @@ const TICK = 50, W = 100, H = 100, NPC_PER_ROOM = 2;
 const RANGE = 3.4, ARC = 0.2, COOLDOWN = 450, SPIN_CD = 3000, SPIN_RANGE = 3.6, NPC_AGGRO = 18;
 const SHOP = { x: 50, z: 14 }, SHOP_RANGE = 6.5;
 const ROOMS = {
-  koridor: { name: "Koridor", cap: 30 },
-  sinif: { name: "Sınıf", cap: 30 },
-  kantin: { name: "Kantin", cap: 30 },
-  spor: { name: "Spor Salonu", cap: 30 },
+  koridor: { name: "Koridor", cap: 30, minLv: 1 },
+  sinif: { name: "Sınıf", cap: 30, minLv: 3 },
+  kantin: { name: "Kantin", cap: 30, minLv: 5 },
+  spor: { name: "Spor Salonu", cap: 30, minLv: 8 },
 };
 const ITEMS = {
   heal: { name: "Can İksiri", cat: "Yiyecek", price: 100, kind: "use" },
@@ -32,7 +32,7 @@ const ITEMS = {
 };
 const PALETTE = ["#e74c3c", "#e67e22", "#f1c40f", "#2ecc71", "#1abc9c", "#3498db", "#9b59b6", "#e84393", "#00cec9", "#fd79a8"];
 const NPC_NAMES = ["Öğrenci", "Okul Zombisi", "Koridor Canavarı", "Kantin Ağası"];
-const CRATES = [{ x: 20, z: 50 }, { x: 80, z: 50 }, { x: 50, z: 32 }, { x: 50, z: 68 }];
+const CRATES = [];
 const TASKS = [
   { id: "clean", name: "Yer temizleme", x: 25, z: 25, time: 3, reward: 150, cd: 30000 },
   { id: "locker", name: "Dolap kontrolü", x: 75, z: 25, time: 3, reward: 200, cd: 30000 },
@@ -54,7 +54,7 @@ const hasItem = (id) => Object.prototype.hasOwnProperty.call(ITEMS, id);
 const playerOf = (s) => (s.data.room ? rooms[s.data.room].players[s.id] : null);
 const weaponOf = (p) => (p.weapon && p.inv[p.weapon] > 0 ? ITEMS[p.weapon] : null);
 const online = (name) => Object.values(rooms).some((r) => Object.values(r.players).some((p) => p.name === name));
-const roomsInfo = () => Object.fromEntries(Object.entries(ROOMS).map(([id, r]) => [id, { name: r.name, cap: r.cap, count: Object.keys(rooms[id].players).length }]));
+const roomsInfo = () => Object.fromEntries(Object.entries(ROOMS).map(([id, r]) => [id, { name: r.name, cap: r.cap, minLv: r.minLv, count: Object.keys(rooms[id].players).length }]));
 const cleanName = (v) => String(v || "").replace(/[<>]/g, "").trim().slice(0, 12);
 
 function cleanStats(s) {
@@ -86,6 +86,10 @@ function makeNpc(i) {
 for (const id in ROOMS) {
   rooms[id] = { players: {}, npcs: [] };
   for (let i = 0; i < NPC_PER_ROOM; i++) rooms[id].npcs.push(makeNpc(i));
+  rooms[id].npcs.push({
+    id: "b" + id, name: "Okul Müdürü", color: "#8e0000", x: 50, z: 50, ry: 0,
+    hp: 600, mhp: 600, cool: 0, respawnAt: 0, wx: 50, wz: 50, target: null, boss: true,
+  });
 }
 
 const statsOf = (p) => ({ cash: p.cash, lv: p.lv, xp: p.xp, kills: p.kills, hits: p.hits, inv: p.inv, weapon: p.weapon, claw: p.claw });
@@ -178,8 +182,8 @@ function killPlayer(room, a, v) {
 function npcDie(a, n) {
   n.hp = 0;
   n.target = null;
-  n.respawnAt = Date.now() + 8000;
-  const drop = Math.random() < 0.5 ? 100 : 200;
+  n.respawnAt = Date.now() + (n.boss ? 60000 : 8000);
+  const drop = n.boss ? 2000 : Math.random() < 0.5 ? 100 : 200;
   a.cash += drop;
   a.kills++;
   addXp(a, 40);
@@ -238,7 +242,8 @@ function npcTick(rid, room, now) {
       } else if (now >= n.cool) {
         n.cool = now + 1100;
         io.to(rid).emit("swing", "n" + n.id);
-        const nd = t.shieldUntil > now ? 2 : 10;
+        const base = n.boss ? 22 : 10;
+        const nd = t.shieldUntil > now ? Math.round(base * 0.2) : base;
         t.hp -= nd;
         io.to(t.id).emit("hurt", "Zombi");
         io.to(rid).emit("hit", { x: t.x, y: 2, z: t.z, v: nd, crit: false });
@@ -260,6 +265,8 @@ function npcTick(rid, room, now) {
 function spawn(s, name, stats, roomId) {
   const room = rooms[roomId];
   if (Object.keys(room.players).length >= ROOMS[roomId].cap) return s.emit("authErr", "Oda dolu");
+  const reqLv = ROOMS[roomId].minLv;
+  if ((stats && +stats.lv || 1) < reqLv) return s.emit("authErr", `Bu oda için seviye ${reqLv} gerekli`);
   const st = cleanStats(stats);
   const lv = st.lv, sp = spawnPoint();
   const p = {
@@ -432,12 +439,7 @@ io.on("connection", (s) => {
     p.hidden = false;
   });
 
-  s.on("hide", () => {
-    const p = playerOf(s);
-    if (!p || p.dead) return;
-    if (!nearCrate(p, 2.4)) return s.emit("news", "Kutuya yaklaş");
-    p.hidden = true;
-  });
+
 
   s.on("duelReq", (tid) => {
     const a = playerOf(s);
@@ -560,7 +562,7 @@ setInterval(() => {
       };
     }
     const nl = room.npcs.map((n) => ({
-      id: n.id, n: n.name, c: n.color, x: n.x, z: n.z, ry: n.ry,
+      id: n.id, n: n.name, c: n.color, x: n.x, z: n.z, ry: n.ry, boss: !!n.boss,
       hp: Math.max(0, Math.round(n.hp)), mhp: n.mhp,
     }));
     const top = Object.values(room.players)
