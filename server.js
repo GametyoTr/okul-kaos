@@ -1,7 +1,6 @@
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
-const crypto = require("crypto");
 
 const app = express();
 app.use(express.static("public"));
@@ -9,8 +8,8 @@ app.get("/healthz", (req, res) => res.send("ok"));
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: "*" } });
 
-const TICK = 50, W = 100, H = 100, NPC_PER_ROOM = 10;
-const RANGE = 3.4, ARC = 0.2, COOLDOWN = 450, SPIN_CD = 3000, SPIN_RANGE = 3.6;
+const TICK = 50, W = 100, H = 100, NPC_PER_ROOM = 2;
+const RANGE = 3.4, ARC = 0.2, COOLDOWN = 450, SPIN_CD = 3000, SPIN_RANGE = 3.6, NPC_AGGRO = 18;
 const SHOP = { x: 50, z: 14 }, SHOP_RANGE = 6.5;
 const ROOMS = {
   koridor: { name: "Koridor", cap: 30 },
@@ -25,29 +24,53 @@ const ITEMS = {
   sopa: { name: "Sopa", cat: "Silah", price: 300, kind: "weapon", dmg: 18, range: 3.7, cd: 520 },
   balta: { name: "Balta", cat: "Silah", price: 900, kind: "weapon", dmg: 28, range: 4.0, cd: 700 },
   testere: { name: "Testere", cat: "Silah", price: 2200, kind: "weapon", dmg: 40, range: 4.3, cd: 900 },
+  default: { name: "Standart Pençe", cat: "Pençe", price: 0, kind: "claw", color: 0xf5f5f5, tip: 0xdddddd, glow: null },
+  fear: { name: "Fear Claw", cat: "Pençe", price: 500, kind: "claw", color: 0x1c1326, tip: 0xb388ff, glow: 0x9b59b6 },
+  attack: { name: "Attack Claw", cat: "Pençe", price: 700, kind: "claw", color: 0xc0392b, tip: 0xf5b041, glow: 0xff6a3d },
+  christmas: { name: "Christmas Claw", cat: "Pençe", price: 900, kind: "claw", color: 0x1e8449, tip: 0xffffff, glow: 0xe74c3c },
+  fire: { name: "Ateş Claw", cat: "Pençe", price: 1500, kind: "claw", color: 0xff6b00, tip: 0xffe066, glow: 0xff3300 },
 };
 const PALETTE = ["#e74c3c", "#e67e22", "#f1c40f", "#2ecc71", "#1abc9c", "#3498db", "#9b59b6", "#e84393", "#00cec9", "#fd79a8"];
 const NPC_NAMES = ["Öğrenci", "Okul Zombisi", "Koridor Canavarı", "Kantin Ağası"];
 
-const accounts = {};
 const rooms = {};
+let tickN = 0;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const needXp = (lv) => lv * 100;
 const rankOf = (p) => (p.lv >= 6 ? "vip" : p.lv >= 3 ? "pro" : "rookie");
-const hash = (s) => crypto.createHash("sha256").update(s).digest("hex");
 const spawnPoint = () => ({ x: rnd(8, W - 8), z: rnd(8, H - 8) });
 const hasItem = (id) => Object.prototype.hasOwnProperty.call(ITEMS, id);
 const playerOf = (s) => (s.data.room ? rooms[s.data.room].players[s.id] : null);
 const weaponOf = (p) => (p.weapon && p.inv[p.weapon] > 0 ? ITEMS[p.weapon] : null);
 const online = (name) => Object.values(rooms).some((r) => Object.values(r.players).some((p) => p.name === name));
 const roomsInfo = () => Object.fromEntries(Object.entries(ROOMS).map(([id, r]) => [id, { name: r.name, cap: r.cap, count: Object.keys(rooms[id].players).length }]));
+const cleanName = (v) => String(v || "").replace(/[<>]/g, "").trim().slice(0, 12);
+
+function cleanStats(s) {
+  s = s || {};
+  const src = s.inv && typeof s.inv === "object" ? s.inv : {};
+  const inv = {};
+  for (const k in src) if (hasItem(k)) inv[k] = Math.max(0, Math.min(99, Math.floor(+src[k] || 0)));
+  inv.default = 1;
+  const lv = Math.max(1, Math.min(999, Math.floor(+s.lv || 1)));
+  return {
+    cash: Math.max(0, Math.floor(+s.cash || 100)),
+    lv,
+    xp: Math.max(0, Math.floor(+s.xp || 0)),
+    kills: Math.max(0, Math.floor(+s.kills || 0)),
+    hits: Math.max(0, Math.floor(+s.hits || 0)),
+    inv,
+    weapon: s.weapon && ITEMS[s.weapon] && ITEMS[s.weapon].kind === "weapon" && inv[s.weapon] ? s.weapon : null,
+    claw: s.claw && ITEMS[s.claw] && ITEMS[s.claw].kind === "claw" && inv[s.claw] ? s.claw : "default",
+  };
+}
 
 function makeNpc(i) {
   const sp = spawnPoint();
   return {
     id: "n" + i, name: NPC_NAMES[i % NPC_NAMES.length], color: i % 2 ? "#7f8c8d" : "#8e44ad",
-    x: sp.x, z: sp.z, ry: 0, hp: 60, mhp: 60, cool: 0, respawnAt: 0, wx: sp.x, wz: sp.z,
+    x: sp.x, z: sp.z, ry: 0, hp: 60, mhp: 60, cool: 0, respawnAt: 0, wx: sp.x, wz: sp.z, target: null,
   };
 }
 for (const id in ROOMS) {
@@ -55,8 +78,9 @@ for (const id in ROOMS) {
   for (let i = 0; i < NPC_PER_ROOM; i++) rooms[id].npcs.push(makeNpc(i));
 }
 
+const statsOf = (p) => ({ cash: p.cash, lv: p.lv, xp: p.xp, kills: p.kills, hits: p.hits, inv: p.inv, weapon: p.weapon, claw: p.claw });
 function sendMe(p) {
-  io.to(p.id).emit("me", { inv: p.inv, weapon: p.weapon });
+  io.to(p.id).emit("me", { inv: p.inv, weapon: p.weapon, claw: p.claw, stats: statsOf(p) });
 }
 
 function addXp(p, n) {
@@ -97,6 +121,7 @@ function killPlayer(room, a, v) {
 
 function npcDie(a, n) {
   n.hp = 0;
+  n.target = null;
   n.respawnAt = Date.now() + 8000;
   a.cash += 25;
   a.kills++;
@@ -110,6 +135,7 @@ function dealDamage(room, a, t, dmg, crit) {
   t.hp -= dmg;
   if (room.npcs.includes(t)) {
     if (t.hp <= 0) npcDie(a, t);
+    else t.target = a.id;
   } else {
     t.rage = Math.min(100, (t.rage || 0) + 5);
     io.to(t.id).emit("hurt", a.name);
@@ -122,33 +148,32 @@ const cands = (room, a) => [
   ...room.npcs.filter((n) => n.hp > 0),
 ];
 
+// NPCs fight back only against the player who hit them (aggro). They never start a fight.
 function npcTick(rid, room, now) {
   for (const n of room.npcs) {
     if (n.hp <= 0) {
       if (now >= n.respawnAt) {
         const sp = spawnPoint();
-        Object.assign(n, { x: sp.x, z: sp.z, hp: n.mhp, wx: sp.x, wz: sp.z });
+        Object.assign(n, { x: sp.x, z: sp.z, hp: n.mhp, wx: sp.x, wz: sp.z, target: null });
       }
       continue;
     }
-    let t = null, bd = 12;
-    for (const p of Object.values(room.players)) {
-      if (p.dead) continue;
-      const d = Math.hypot(p.x - n.x, p.z - n.z);
-      if (d < bd) { bd = d; t = p; }
-    }
+    let t = n.target ? room.players[n.target] : null;
+    if (t && (t.dead || Math.hypot(t.x - n.x, t.z - n.z) > NPC_AGGRO)) { t = null; n.target = null; }
+
     if (t) {
-      const dx = t.x - n.x, dz = t.z - n.z;
+      const dx = t.x - n.x, dz = t.z - n.z, bd = Math.hypot(dx, dz) || 0.01;
       n.ry = Math.atan2(dx, dz);
       if (bd > 1.6) {
-        n.x = clamp(n.x + (dx / bd) * 0.11, 1, W - 1);
-        n.z = clamp(n.z + (dz / bd) * 0.11, 1, H - 1);
+        n.x = clamp(n.x + (dx / bd) * 0.12, 1, W - 1);
+        n.z = clamp(n.z + (dz / bd) * 0.12, 1, H - 1);
       } else if (now >= n.cool) {
         n.cool = now + 1100;
+        io.to(rid).emit("swing", "n" + n.id);
         t.hp -= 6;
         io.to(t.id).emit("hurt", "Zombi");
         io.to(rid).emit("hit", { x: t.x, y: 2, z: t.z, v: 6, crit: false });
-        if (t.hp <= 0) killPlayer(room, null, t);
+        if (t.hp <= 0) { killPlayer(room, null, t); n.target = null; }
       }
     } else {
       if (Math.hypot(n.wx - n.x, n.wz - n.z) < 0.6 || Math.random() < 0.01) {
@@ -163,19 +188,19 @@ function npcTick(rid, room, now) {
   }
 }
 
-function spawn(s, name, acc, roomId) {
+function spawn(s, name, stats, roomId) {
   const room = rooms[roomId];
   if (Object.keys(room.players).length >= ROOMS[roomId].cap) return s.emit("authErr", "Oda dolu");
-  const st = (acc && acc.stats) || {};
-  const lv = st.lv || 1, sp = spawnPoint();
+  const st = cleanStats(stats);
+  const lv = st.lv, sp = spawnPoint();
   const p = {
-    id: s.id, name, acc, room: roomId,
+    id: s.id, name, room: roomId,
     color: PALETTE[Math.floor(Math.random() * PALETTE.length)],
     x: sp.x, y: 0, z: sp.z, ry: 0,
-    lv, xp: st.xp || 0, cash: st.cash ?? 100, kills: st.kills || 0, hits: st.hits || 0,
+    lv, xp: st.xp, cash: st.cash, kills: st.kills, hits: st.hits,
     maxHp: 100 + (lv - 1) * 10, hp: 0, en: 100, rage: 0,
     lastAtk: 0, lastSpin: 0, sprint: false, dead: false,
-    inv: st.inv || {}, weapon: st.weapon || null, scooterUntil: 0,
+    inv: st.inv, weapon: st.weapon, claw: st.claw, scooterUntil: 0,
   };
   p.hp = p.maxHp;
   room.players[s.id] = p;
@@ -190,7 +215,7 @@ function leaveRoom(s) {
   if (!rid) return;
   const p = rooms[rid].players[s.id];
   if (p) {
-    if (p.acc) p.acc.stats = { cash: p.cash, lv: p.lv, xp: p.xp, kills: p.kills, hits: p.hits, inv: p.inv, weapon: p.weapon };
+    s.emit("me", { inv: p.inv, weapon: p.weapon, claw: p.claw, stats: statsOf(p) });
     delete rooms[rid].players[s.id];
   }
   s.leave(rid);
@@ -206,20 +231,10 @@ io.on("connection", (s) => {
     d = d || {};
     if (s.data.room) return;
     if (!rooms[d.room]) return s.emit("authErr", "Oda seç");
-    if (d.mode === "guest") return spawn(s, "Misafir" + Math.floor(rnd(100, 999)), null, d.room);
-    const user = String(d.user || "").replace(/[^\w]/g, "").slice(0, 12);
-    const pass = String(d.pass || "").slice(0, 40);
-    if (user.length < 3) return s.emit("authErr", "Kullanıcı adı en az 3 karakter");
-    if (pass.length < 4) return s.emit("authErr", "Şifre en az 4 karakter");
-    if (d.mode === "register") {
-      if (accounts[user]) return s.emit("authErr", "Bu isim alınmış");
-      accounts[user] = { hash: hash(pass), stats: null };
-    } else {
-      const acc = accounts[user];
-      if (!acc || acc.hash !== hash(pass)) return s.emit("authErr", "Kullanıcı veya şifre hatalı");
-    }
-    if (online(user)) return s.emit("authErr", "Bu hesap zaten oyunda");
-    spawn(s, user, accounts[user], d.room);
+    const name = cleanName(d.name);
+    if (name.length < 3) return s.emit("authErr", "İsim en az 3 karakter");
+    if (online(name)) return s.emit("authErr", "Bu isim şu an oyunda");
+    spawn(s, name, d.stats, d.room);
   });
 
   s.on("leave", () => leaveRoom(s));
@@ -241,7 +256,7 @@ io.on("connection", (s) => {
     const cd = w ? w.cd : COOLDOWN, range = w ? w.range : RANGE;
     if (now - a.lastAtk < cd) return;
     a.lastAtk = now;
-    io.to(a.room).emit("swing", s.id);
+    io.to(a.room).emit("swing", "p" + s.id);
     const room = rooms[a.room];
     const fx = Math.sin(a.ry), fz = Math.cos(a.ry);
     let best = null, bd = range;
@@ -267,7 +282,7 @@ io.on("connection", (s) => {
     const now = Date.now();
     if (now - a.lastSpin < SPIN_CD) return;
     a.lastSpin = now;
-    io.to(a.room).emit("spin", s.id);
+    io.to(a.room).emit("spin", "p" + s.id);
     const room = rooms[a.room], w = weaponOf(a);
     const dmg = Math.floor((w ? w.dmg : 12) * 0.8) + a.lv;
     for (const t of cands(room, a)) {
@@ -290,10 +305,10 @@ io.on("connection", (s) => {
     if (!p || p.dead || !hasItem(id)) return;
     const it = ITEMS[id];
     if (Math.hypot(p.x - SHOP.x, p.z - SHOP.z) > SHOP_RANGE) return s.emit("news", "Satıcıya yaklaş");
-    if (it.kind === "weapon" && p.inv[id]) return s.emit("news", "Bunu zaten aldın");
+    if (it.kind !== "use" && p.inv[id]) return s.emit("news", "Bunu zaten aldın");
     if (p.cash < it.price) return s.emit("news", "Yetersiz para");
     p.cash -= it.price;
-    p.inv[id] = (p.inv[id] || 0) + 1;
+    p.inv[id] = it.kind === "use" ? (p.inv[id] || 0) + 1 : 1;
     sendMe(p);
   });
 
@@ -323,11 +338,20 @@ io.on("connection", (s) => {
     sendMe(p);
   });
 
+  s.on("claw", (id) => {
+    const p = playerOf(s);
+    if (!p || !hasItem(id)) return;
+    if (ITEMS[id].kind !== "claw" || !(p.inv[id] > 0)) return;
+    p.claw = id;
+    sendMe(p);
+  });
+
   s.on("disconnect", () => leaveRoom(s));
 });
 
 setInterval(() => {
   const now = Date.now();
+  tickN++;
   for (const rid in rooms) {
     const room = rooms[rid];
     npcTick(rid, room, now);
@@ -343,6 +367,7 @@ setInterval(() => {
         cash: p.cash, lv: p.lv, xp: p.xp, nxp: needXp(p.lv),
         k: p.kills, rank: rankOf(p), dead: p.dead,
         w: weaponOf(p) ? p.weapon : null,
+        cl: p.claw,
         sc: Math.max(0, p.scooterUntil - now),
       };
     }
@@ -355,6 +380,7 @@ setInterval(() => {
       .slice(0, 5)
       .map((p) => ({ n: p.name, k: p.kills }));
     io.to(rid).emit("state", { pl, nl, top });
+    if (tickN % 20 === 0) for (const id in room.players) sendMe(room.players[id]);
   }
 }, TICK);
 
