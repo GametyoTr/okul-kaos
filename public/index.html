@@ -7,49 +7,62 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#070a12;font-family:"Trebuchet MS",system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#c{position:fixed;inset:0;width:100%;height:100%}
+.hide{display:none!important}
 #login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(#27324a,#070a12);z-index:10}
-.card{width:min(340px,90vw);background:rgba(20,26,40,.92);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:22px;text-align:center}
-.card h1{font:900 26px sans-serif;letter-spacing:2px;color:#ffd166;margin-bottom:14px}
+.card{width:min(360px,92vw);background:rgba(20,26,40,.94);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:20px;text-align:center}
+h1{font:900 26px sans-serif;letter-spacing:2px;color:#ffd166;margin-bottom:12px}
+#rooms{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.rb{border:2px solid #334;background:#0e1322;color:#fff;border-radius:10px;padding:10px;font:800 14px sans-serif;cursor:pointer}
+.rb small{display:block;font-weight:400;opacity:.65;margin-top:2px}
+.rb.sel{border-color:#ffd166;background:#2a2410}
 .card input{width:100%;padding:12px;margin:5px 0;border-radius:10px;border:1px solid #334;background:#0e1322;color:#fff;font-size:16px}
-.card button{cursor:pointer;border:0;border-radius:10px;padding:12px;font:800 15px sans-serif;color:#fff;background:#2c3e66;width:100%}
-.big{background:linear-gradient(#2ecc71,#1e8f4e)!important;font-size:18px!important;margin-bottom:12px}
-.row{display:flex;gap:8px;margin-top:6px}.row button{flex:1}
-.sep{font-size:12px;opacity:.6;margin:6px 0}
+.btn-l{cursor:pointer;border:0;border-radius:10px;padding:12px;font:800 15px sans-serif;color:#fff;background:#2c3e66;width:100%}
+.big{background:linear-gradient(#2ecc71,#1e8f4e);font-size:18px;margin-bottom:10px}
+.row{display:flex;gap:8px;margin-top:6px}.row .btn-l{flex:1}
+.sep{font-size:12px;opacity:.6;margin:8px 0 2px}
 #err{color:#ff7675;min-height:18px;margin-top:8px;font-size:13px}
-#hud{display:none}
 .ui{position:fixed;pointer-events:none}
-#stats{left:14px;top:14px;width:240px}
-#cash{font:900 28px sans-serif;color:#2ecc71;text-shadow:0 2px 6px #000;margin-bottom:8px}
-.bar{position:relative;height:18px;border-radius:9px;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.25);overflow:hidden;margin-bottom:6px}
-.bar i{position:absolute;left:0;top:0;bottom:0;width:100%;transition:width .15s}
-.bar b{position:absolute;inset:0;text-align:center;font:700 12px/14px sans-serif;text-shadow:0 1px 2px #000}
+#stats{left:12px;top:12px;width:230px}
+#cash{font:900 26px sans-serif;color:#2ecc71;text-shadow:0 2px 6px #000;margin-bottom:6px}
+.bar{position:relative;height:20px;border-radius:6px;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.3);overflow:hidden;margin-bottom:5px}
+.bar i{position:absolute;left:0;top:0;bottom:0;transition:width .15s}
+.bar b{position:absolute;inset:0;text-align:center;font:800 12px/16px sans-serif;text-shadow:0 1px 2px #000}
 #hpF{background:linear-gradient(#ff5e57,#c0392b)}
 #enF{background:linear-gradient(#f4ff6b,#a6b800)}
-#rgF{background:linear-gradient(#ffa64d,#c05c00)}
+#rgF{background:linear-gradient(#b0b8c8,#6b7280)}
 #xpF{background:linear-gradient(#7ee8ff,#2c8fd9)}
-#rank{display:inline-block;margin-top:4px;padding:3px 10px;border-radius:10px;background:rgba(0,0,0,.5);font:700 12px sans-serif;letter-spacing:1px}
+#rank{display:inline-block;margin-top:4px;padding:3px 10px;border-radius:8px;background:rgba(0,0,0,.5);font:800 12px sans-serif;letter-spacing:1px}
 #kills{margin-left:8px;font:700 12px sans-serif;opacity:.8}
-#board{right:14px;top:14px;width:200px;background:rgba(0,0,0,.45);border-radius:12px;padding:10px 12px;font:13px sans-serif}
-#board h4{font-size:12px;letter-spacing:2px;color:#ffd166;margin-bottom:6px}
-#board div{display:flex;justify-content:space-between;margin:3px 0}
-#news{left:50%;top:14px;transform:translateX(-50%);width:min(420px,90vw);text-align:center}
-.nw{background:rgba(0,0,0,.6);border-radius:8px;padding:6px 10px;margin:4px 0;font:600 14px sans-serif;animation:fi .3s}
+#tr{position:fixed;right:12px;top:12px;display:flex;gap:8px;pointer-events:auto}
+.ib{width:50px;height:50px;border-radius:12px;border:2px solid rgba(255,255,255,.3);background:rgba(0,0,0,.45);color:#fff;font:800 14px sans-serif;cursor:pointer}
+#board{right:12px;top:72px;width:190px;background:rgba(0,0,0,.45);border-radius:12px;padding:8px 10px;font:13px sans-serif}
+#board h4{font-size:11px;letter-spacing:2px;color:#ffd166;margin-bottom:4px}
+#board div{display:flex;justify-content:space-between;margin:2px 0}
+#news{left:50%;top:12px;transform:translateX(-50%);width:min(420px,88vw);text-align:center}
+.nw{background:rgba(0,0,0,.6);border-radius:8px;padding:5px 10px;margin:4px 0;font:600 14px sans-serif;animation:fi .3s}
 @keyframes fi{from{opacity:0;transform:translateY(-6px)}}
-#hint{left:50%;bottom:8px;transform:translateX(-50%);font:12px sans-serif;opacity:.55;white-space:nowrap}
-#joy{position:fixed;left:24px;bottom:24px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.25)}
+#pad{position:fixed;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(2,96px);gap:10px;pointer-events:auto}
+.pb{width:96px;height:96px;border-radius:18px;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.35);color:#fff;font:900 28px sans-serif;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center}
+.pb small{font:700 11px sans-serif;opacity:.8;margin-top:2px}
+#joy{position:fixed;left:22px;bottom:22px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.25);pointer-events:auto}
 #knob{position:absolute;left:35px;top:35px;width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.35);pointer-events:none}
-.btn{position:fixed;width:92px;height:92px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.35);font:900 16px sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:auto}
-#btnA{right:24px;bottom:30px}
-#btnD{right:126px;bottom:110px}
-#shop{position:fixed;right:14px;top:50%;transform:translateY(-50%);display:none;background:rgba(0,0,0,.65);border-radius:12px;padding:12px;width:200px}
-#shop h4{font-size:13px;color:#ffd166;margin-bottom:8px;text-align:center}
-#shop button{width:100%;margin:4px 0;padding:10px;border:0;border-radius:8px;background:#2c3e66;color:#fff;font:700 13px sans-serif;cursor:pointer}
-#dead{display:none;left:50%;top:40%;transform:translate(-50%,-50%);font:900 26px sans-serif;text-align:center;text-shadow:0 3px 8px #000}
+#mk{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);pointer-events:auto;padding:12px 20px;border-radius:12px;border:0;background:#ffd166;color:#222;font:900 16px sans-serif;cursor:pointer}
+#dead{left:50%;top:40%;transform:translate(-50%,-50%);font:900 26px sans-serif;text-align:center;text-shadow:0 3px 8px #000;display:none}
 #flash{inset:0;background:rgba(255,0,0,0);transition:background .2s}
 #flash.on{background:rgba(255,0,0,.35)}
 #fx{inset:0}
 .fl{position:absolute;font:900 22px sans-serif;text-shadow:0 2px 4px #000;transform:translate(-50%,-50%)}
+.panel{position:fixed;inset:6% 4%;background:rgba(15,20,32,.94);border:2px solid #3b4d75;border-radius:16px;padding:14px;z-index:20;display:flex;flex-direction:column;pointer-events:auto}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.ph h3{font:900 20px sans-serif;color:#ffd166;letter-spacing:1px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;overflow:auto;align-content:start;flex:1}
+.card2{background:linear-gradient(#3b4d75,#222c44);border-radius:12px;padding:12px;text-align:center;cursor:pointer;border:2px solid transparent;min-height:120px;display:flex;flex-direction:column;justify-content:center;font:800 14px sans-serif;gap:4px}
+.card2:hover{border-color:#ffd166}
+.card2 em{font:900 20px sans-serif;font-style:normal}
+.badge{font:700 12px sans-serif;opacity:.8}
+.eq{color:#2ecc71;font:800 11px sans-serif}
+.card2 .btn-l{padding:8px;font-size:13px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -58,41 +71,56 @@ html,body{height:100%;overflow:hidden;background:#070a12;font-family:"Trebuchet 
 <div id="login">
   <div class="card">
     <h1>SCHOOL ARENA</h1>
-    <button id="quick" class="big">HIZLI GİRİŞ</button>
+    <div id="rooms"></div>
+    <button id="quick" class="btn-l big">HIZLI GİRİŞ</button>
     <div class="sep">veya hesabın varsa</div>
-    <input id="u" maxlength="12" placeholder="Kullanıcı adı">
-    <input id="p" type="password" maxlength="40" placeholder="Şifre">
-    <div class="row"><button id="login-btn">Giriş</button><button id="reg-btn">Kayıt Ol</button></div>
+    <input id="u" maxlength="12" placeholder="Kullanıcı adı" autocomplete="username">
+    <input id="p" type="password" maxlength="40" placeholder="Şifre" autocomplete="current-password">
+    <div class="row"><button id="login-btn" class="btn-l">Giriş</button><button id="reg-btn" class="btn-l">Kayıt Ol</button></div>
     <div id="err"></div>
   </div>
 </div>
 
-<div id="hud">
+<div id="hud" class="hide">
   <div id="stats" class="ui">
     <div id="cash">$100</div>
-    <div class="bar"><i id="hpF"></i><b id="hpT"></b></div>
-    <div class="bar"><i id="enF"></i><b id="enT"></b></div>
-    <div class="bar"><i id="rgF"></i><b id="rgT"></b></div>
-    <div class="bar"><i id="xpF"></i><b id="xpT"></b></div>
+    <div class="bar"><i id="hpF"></i><b id="hpT">Can</b></div>
+    <div class="bar"><i id="enF"></i><b id="enT">Enerji</b></div>
+    <div class="bar"><i id="rgF"></i><b id="rgT">Rage</b></div>
+    <div class="bar"><i id="xpF"></i><b id="xpT">Seviye</b></div>
     <div><span id="rank"></span><span id="kills"></span></div>
+  </div>
+
+  <div id="tr">
+    <button class="ib" id="btnFs" title="Tam ekran">TAM EKRAN</button>
+    <button class="ib" id="btnInv" title="Envanter (E)">ENV</button>
+    <button class="ib" id="btnLeave" title="Odalar">ODA</button>
   </div>
 
   <div id="board" class="ui"></div>
   <div id="news" class="ui"></div>
-  <div id="hint" class="ui">Ok tuşları: hareket · A: vur · D: zıpla (basılı tut: koş) · Sürükle: kamera</div>
+
+  <div id="pad">
+    <button class="pb" id="pD">ZIPLA<small>basılı: koş</small></button>
+    <button class="pb" id="pB">B<small>Wild Swings</small></button>
+    <button class="pb" id="pC">C<small>Can iksiri</small></button>
+    <button class="pb" id="pA">VUR</button>
+  </div>
+  <div id="joy"><div id="knob"></div></div>
+  <button id="mk" class="hide">MARKET</button>
+
   <div id="flash" class="ui"></div>
   <div id="fx" class="ui"></div>
   <div id="dead" class="ui"></div>
+</div>
 
-  <div id="shop">
-    <h4>MARKET</h4>
-    <button onclick="buy('heal')">Can İksiri · $100</button>
-    <button onclick="buy('energy')">Enerji İçeceği · $80</button>
-  </div>
-
-  <div id="joy"><div id="knob"></div></div>
-  <div id="btnD" class="btn">ZIPLA<br>KOŞ</div>
-  <div id="btnA" class="btn">VUR</div>
+<div id="inv" class="panel hide">
+  <div class="ph"><h3>ENVANTER</h3><button class="ib" data-close="inv">X</button></div>
+  <div id="invBody" class="grid"></div>
+</div>
+<div id="shop" class="panel hide">
+  <div class="ph"><h3>MARKET</h3><button class="ib" data-close="shop">X</button></div>
+  <div id="shopBody" class="grid"></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -101,31 +129,36 @@ html,body{height:100%;overflow:hidden;background:#070a12;font-family:"Trebuchet 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const socket = io();
-const W = 120, H = 120, SHOP = { x: 60, z: 20 };
+const W = 100, H = 100, SHOP = { x: 50, z: 14 };
 const RANK_NAME = { rookie: "ÇAYLAK", pro: "PRO", vip: "VIP" };
+const CATS = ["Yiyecek", "Silah", "Eşya"];
+const ROOM_THEME = {
+  koridor: { sky: 0xb9d3e6, wall: 0xc7d3dc, f1: "#e9edf0", f2: "#4f77a0" },
+  sinif:   { sky: 0xf4ead2, wall: 0xe8d7b0, f1: "#f0e3c2", f2: "#b58b5a" },
+  kantin:  { sky: 0xffd9b3, wall: 0xf2a86b, f1: "#ffffff", f2: "#d0342c" },
+  spor:    { sky: 0x1d2633, wall: 0x34495e, f1: "#7d6ba6", f2: "#5a4a86" },
+};
 
-let started = false, myId = null, myName = "", myColor = "#fff", myRank = "rookie", myChar = null;
-let camYaw = 0, lastA = 0, sendT = 0, drag = null;
-let me = { x: 60, y: 0, z: 60, ry: 0, vy: 0, dead: false, en: 100 };
-const keys = {};
-const ents = {};
-const floaters = [];
+let ITEMS = {}, started = false, myId = null, myName = "", myColor = "#fff", myRank = "rookie";
+let myWeapon = null, myInv = {}, myChar = null, myScoot = 0, room = "koridor", roomsData = {};
+let mapGroup = null, camYaw = 0, lastA = 0, lastSpinC = 0, sendT = 0, drag = null, nearShop = false, invCat = null;
+let me = { x: 50, y: 0, z: 50, ry: 0, vy: 0, dead: false, en: 100, sc: 0 };
+const keys = {}, ents = {}, floaters = [];
 const joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 };
 
 // ---------- Three.js ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xcfe3f2);
-scene.fog = new THREE.Fog(0xcfe3f2, 50, 150);
+scene.background = new THREE.Color(0xb9d3e6);
+scene.fog = new THREE.Fog(0xb9d3e6, 55, 150);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 300);
-camera.position.set(60, 6, 72);
-camera.lookAt(60, 1, 60);
+camera.position.set(50, 6, 64);
+camera.lookAt(50, 1, 50);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x556677, 1.0));
 const sun = new THREE.DirectionalLight(0xffffff, 0.7);
 sun.position.set(40, 80, 30);
 scene.add(sun);
-
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
@@ -134,98 +167,91 @@ function resize() {
 addEventListener("resize", resize);
 resize();
 
-function checkerTex() {
+const mm = (geo, col, x = 0, y = 0, z = 0) => {
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: col }));
+  m.position.set(x, y, z);
+  return m;
+};
+function checkerTex(c1, c2) {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const g = c.getContext("2d");
-  g.fillStyle = "#eef2f5"; g.fillRect(0, 0, 128, 128);
-  g.fillStyle = "#4f77a0"; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
+  g.fillStyle = c1; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = c2; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(60, 60);
+  t.repeat.set(50, 50);
   return t;
 }
-
 function labelSprite(text, color, w = 2.6, h = 0.65) {
   const c = document.createElement("canvas");
-  c.width = 256; c.height = 64;
+  c.width = 320; c.height = 64;
   const g = c.getContext("2d");
-  g.font = "bold 34px sans-serif";
-  g.textAlign = "center";
-  g.textBaseline = "middle";
+  g.font = "bold 30px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
   g.lineWidth = 7; g.strokeStyle = "#000";
-  g.strokeText(text, 128, 34);
+  g.strokeText(text, 160, 34);
   g.fillStyle = color;
-  g.fillText(text, 128, 34);
+  g.fillText(text, 160, 34);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
   s.scale.set(w, h, 1);
   return s;
 }
 
-function box(w, h, d, x, y, z, col = 0xbfc9d1) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: col }));
-  m.position.set(x, y, z);
-  scene.add(m);
-  return m;
-}
-
-// Map
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshLambertMaterial({ map: checkerTex() }));
-floor.rotation.x = -Math.PI / 2;
-floor.position.set(W / 2, 0, H / 2);
-scene.add(floor);
-box(W, 6, 1, W / 2, 3, 0);
-box(W, 6, 1, W / 2, 3, H);
-box(1, 6, H, 0, 3, H / 2);
-box(1, 6, H, W, 3, H / 2);
-for (let i = 6; i < W - 6; i += 5) { box(2.4, 3, 0.9, i, 1.5, 1.5, 0x5d6d7e); box(2.4, 3, 0.9, i, 1.5, H - 1.5, 0x5d6d7e); }
-for (let i = 6; i < H - 6; i += 5) { box(0.9, 3, 2.4, 1.5, 1.5, i, 0x5d6d7e); box(0.9, 3, 2.4, W - 1.5, 1.5, i, 0x5d6d7e); }
-box(6, 1.2, 2, SHOP.x, 0.6, SHOP.z + 1.2, 0x8d5524);
-const sign = labelSprite("MARKET", "#ffd166", 5, 1.3);
-sign.position.set(SHOP.x, 4.6, SHOP.z);
-scene.add(sign);
-
-// Characters
-function makeChar(color, rank, name) {
+// ---------- Characters ----------
+function makeChar(color, rank, name, opts = {}) {
   const grp = new THREE.Group();
-  const M = (c) => new THREE.MeshLambertMaterial({ color: c });
-  const add = (geo, mat, x, y, z, parent = grp) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
+  const pv = new THREE.Group();
+  grp.add(pv);
+  const skin = 0xf6cfa0, hair = opts.hair || 0x2b1d14;
+  const add = (geo, col, x, y, z, parent = pv) => {
+    const m = mm(geo, col, x, y, z);
     parent.add(m);
     return m;
   };
-  const shirt = M(color), skin = M(0xf6cfa0), dark = M(0x2b1d14);
-  add(new THREE.BoxGeometry(0.9, 1, 0.5), shirt, 0, 1.5, 0);
+  add(new THREE.BoxGeometry(0.9, 1, 0.5), color, 0, 1.5, 0);
+  if (opts.apron) add(new THREE.BoxGeometry(0.7, 0.8, 0.06), 0xffffff, 0, 1.45, 0.28);
+  add(new THREE.BoxGeometry(0.92, 0.12, 0.52), 0x222222, 0, 1.0, 0);
   add(new THREE.BoxGeometry(0.72, 0.72, 0.72), skin, 0, 2.35, 0);
-  add(new THREE.BoxGeometry(0.78, 0.26, 0.78), dark, 0, 2.66, 0);
-  add(new THREE.BoxGeometry(0.12, 0.12, 0.05), M(0x111111), -0.17, 2.38, 0.37);
-  add(new THREE.BoxGeometry(0.12, 0.12, 0.05), M(0x111111), 0.17, 2.38, 0.37);
+  add(new THREE.BoxGeometry(0.78, 0.22, 0.78), hair, 0, 2.7, 0);
+  add(new THREE.BoxGeometry(0.78, 0.24, 0.22), hair, 0, 2.6, 0.32);
+  for (const s of [-1, 1]) {
+    add(new THREE.BoxGeometry(0.14, 0.13, 0.04), 0xffffff, 0.17 * s, 2.38, 0.37);
+    add(new THREE.BoxGeometry(0.07, 0.08, 0.05), 0x111111, 0.17 * s, 2.37, 0.4);
+  }
+  add(new THREE.BoxGeometry(0.28, 0.05, 0.04), 0x8e2c2c, 0, 2.2, 0.37);
 
-  const legs = [], arms = [];
+  const legs = [], arms = [], claws = [];
   for (const s of [-1, 1]) {
     const lp = new THREE.Group();
     lp.position.set(0.23 * s, 1, 0);
-    grp.add(lp);
-    add(new THREE.BoxGeometry(0.32, 1, 0.32), M(0x34495e), 0, -0.5, 0, lp);
+    pv.add(lp);
+    add(new THREE.BoxGeometry(0.32, 1, 0.32), 0x34495e, 0, -0.5, 0, lp);
+    add(new THREE.BoxGeometry(0.34, 0.16, 0.44), 0x1a1a1a, 0, -1.02, 0.06, lp);
     legs.push(lp);
 
     const ap = new THREE.Group();
     ap.position.set(0.62 * s, 1.95, 0);
-    grp.add(ap);
-    add(new THREE.BoxGeometry(0.28, 0.9, 0.28), shirt, 0, -0.45, 0, ap);
+    pv.add(ap);
+    add(new THREE.BoxGeometry(0.28, 0.9, 0.28), color, 0, -0.45, 0, ap);
+    add(new THREE.BoxGeometry(0.22, 0.22, 0.22), skin, 0, -0.98, 0, ap);
+    const cg = new THREE.Group();
     for (let i = -1; i <= 1; i++) {
-      const cl = add(new THREE.ConeGeometry(0.05, 0.38, 5), M(0xeeeeee), i * 0.08, -0.98, 0.08, ap);
-      cl.rotation.x = Math.PI - 0.35;
+      const cl = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.36, 5), new THREE.MeshLambertMaterial({ color: 0xeeeeee }));
+      cl.rotation.x = Math.PI / 2;
+      cl.position.set(i * 0.08, -1.02, 0.22);
+      cg.add(cl);
     }
+    ap.add(cg);
     arms.push(ap);
+    claws.push(cg);
   }
 
-  if (rank === "pro") add(new THREE.BoxGeometry(0.76, 0.12, 0.76), M(0xf1c40f), 0, 2.55, 0);
+  if (rank === "pro") add(new THREE.BoxGeometry(0.8, 0.1, 0.8), 0xf1c40f, 0, 2.55, 0);
   if (rank === "vip") {
-    add(new THREE.BoxGeometry(0.78, 0.22, 0.78), M(0xffd700), 0, 2.98, 0);
-    add(new THREE.BoxGeometry(0.9, 1.25, 0.08), M(0xc0392b), 0, 1.7, -0.3);
-    const ring = add(new THREE.TorusGeometry(0.7, 0.05, 6, 20), new THREE.MeshBasicMaterial({ color: 0xffd700 }), 0, 0.05, 0);
+    add(new THREE.BoxGeometry(0.9, 1.3, 0.08), 0xc0392b, 0, 1.7, -0.3);
+    add(new THREE.BoxGeometry(0.8, 0.1, 0.8), 0xffd700, 0, 2.84, 0);
+    for (let i = -1; i <= 1; i++) add(new THREE.ConeGeometry(0.09, 0.28, 4), 0xffd700, i * 0.22, 2.98, 0);
+    const ring = add(new THREE.TorusGeometry(0.7, 0.05, 6, 20), 0xffd700, 0, 0.05, 0);
     ring.rotation.x = Math.PI / 2;
   }
   scene.add(grp);
@@ -236,29 +262,48 @@ function makeChar(color, rank, name) {
   ov.add(tag);
   const bg = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x111111 }));
   bg.scale.set(1.4, 0.14, 1); bg.position.y = 3.3; ov.add(bg);
-  const fill = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x2ecc71 }));
+  const fill = new THREE.Sprite(new THREE.SpriteMaterial({ color: opts.hostile ? 0xe74c3c : 0x2ecc71 }));
   fill.scale.set(1.4, 0.1, 1); fill.position.y = 3.3; ov.add(fill);
   scene.add(ov);
 
-  return { grp, legs, arms, ov, fill, swing: 0, phase: 0 };
+  const c = { grp, pv, legs, arms, claws, ov, fill, rank, wpn: null, swing: 0, spin: 0, phase: 0 };
+  if (opts.weapon) setWeapon(c, opts.weapon);
+  return c;
+}
+
+function setWeapon(c, id) {
+  if (c.wpn) { c.arms[1].remove(c.wpn); c.wpn = null; }
+  c.claws[1].visible = !id;
+  if (!id) return;
+  const g = new THREE.Group();
+  if (id === "sopa") {
+    g.add(mm(new THREE.CylinderGeometry(0.05, 0.07, 1.4, 6), 0x8d5524, 0, 0.7, 0));
+  } else if (id === "balta") {
+    g.add(mm(new THREE.CylinderGeometry(0.045, 0.045, 1.3, 6), 0x8d5524, 0, 0.65, 0));
+    g.add(mm(new THREE.BoxGeometry(0.12, 0.5, 0.5), 0xbdc3c7, 0, 1.25, 0.15));
+  } else {
+    g.add(mm(new THREE.CylinderGeometry(0.05, 0.05, 1.2, 6), 0x333333, 0, 0.6, 0));
+    g.add(mm(new THREE.BoxGeometry(0.14, 0.5, 1.4), 0xd5d8dc, 0, 1.2, 0));
+  }
+  g.position.set(0, -1.02, 0.22);
+  g.rotation.x = Math.PI / 2;
+  c.arms[1].add(g);
+  c.wpn = g;
 }
 
 function removeChar(c) {
   scene.remove(c.grp);
   scene.remove(c.ov);
 }
-
 function setHpBar(c, hp, mhp) {
   const f = clamp(hp / Math.max(1, mhp), 0, 1);
   c.fill.scale.x = 1.4 * f;
   c.fill.position.x = -0.7 * (1 - f);
 }
-
 function placeOv(c) {
   c.ov.position.copy(c.grp.position);
   c.ov.visible = c.grp.visible;
 }
-
 function animChar(c, dt, moving, air) {
   c.phase += dt * (moving ? 10 : 2);
   const sw = moving ? Math.sin(c.phase) * 0.9 : 0;
@@ -266,26 +311,92 @@ function animChar(c, dt, moving, air) {
   c.legs[1].rotation.x = air ? -0.5 : -sw;
   if (c.swing > 0) {
     c.swing -= dt;
-    const p = 1 - Math.max(0, c.swing) / 0.35;
-    c.arms[1].rotation.x = -2.3 * Math.sin(p * Math.PI);
-    c.arms[0].rotation.x = -0.8 * Math.sin(p * Math.PI);
+    const k = Math.sin((1 - Math.max(0, c.swing) / 0.35) * Math.PI);
+    c.arms[1].rotation.x = -2.3 * k;
+    c.arms[0].rotation.x = -0.8 * k;
   } else {
     c.arms[0].rotation.x = air ? -2.4 : -sw * 0.8;
     c.arms[1].rotation.x = air ? -2.4 : sw * 0.8;
   }
+  if (c.spin > 0) {
+    c.spin -= dt;
+    c.pv.rotation.y = (1 - Math.max(0, c.spin) / 0.5) * Math.PI * 2;
+  } else c.pv.rotation.y = 0;
 }
 
-// Remote entities (players + NPCs)
-function upsertEnt(key, d) {
-  const rank = d.rank || "rookie";
+// ---------- Map ----------
+function buildMap(id) {
+  if (mapGroup) scene.remove(mapGroup);
+  mapGroup = new THREE.Group();
+  scene.add(mapGroup);
+  const T = ROOM_THEME[id];
+  scene.background.set(T.sky);
+  scene.fog.color.set(T.sky);
+  const add = (o) => { mapGroup.add(o); return o; };
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshLambertMaterial({ map: checkerTex(T.f1, T.f2) }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(W / 2, 0, H / 2);
+  add(floor);
+  const wall = (w, h, d, x, y, z) => add(mm(new THREE.BoxGeometry(w, h, d), T.wall, x, y, z));
+  wall(W, 6, 1, W / 2, 3, 0); wall(W, 6, 1, W / 2, 3, H);
+  wall(1, 6, H, 0, 3, H / 2); wall(1, 6, H, W, 3, H / 2);
+
+  add(mm(new THREE.BoxGeometry(6, 1.2, 2), 0x8d5524, SHOP.x, 0.6, SHOP.z + 2));
+  const sign = labelSprite("MARKET", "#ffd166", 5, 1.3);
+  sign.position.set(SHOP.x, 4.6, SHOP.z);
+  add(sign);
+
+  if (id === "koridor") {
+    for (let x = 8; x < W - 8; x += 5) {
+      add(mm(new THREE.BoxGeometry(2.4, 3.2, 0.9), 0x5d6d7e, x, 1.6, 2.2));
+      add(mm(new THREE.BoxGeometry(2.4, 3.2, 0.9), 0x5d6d7e, x, 1.6, H - 2.2));
+    }
+    for (const [x, z] of [[30, 35], [70, 35], [30, 65], [70, 65]]) add(mm(new THREE.BoxGeometry(2, 6, 2), 0x95a5a6, x, 3, z));
+  }
+  if (id === "sinif") {
+    add(mm(new THREE.BoxGeometry(12, 3, 0.2), 0x2e4d3a, 50, 3, 0.9));
+    for (let x = 18; x <= 82; x += 16) for (let z = 28; z <= 72; z += 14) {
+      add(mm(new THREE.BoxGeometry(5, 0.2, 2.4), 0x9c6b3c, x, 1.4, z));
+      add(mm(new THREE.BoxGeometry(0.3, 1.4, 0.3), 0x5b3a1e, x, 0.7, z));
+      add(mm(new THREE.BoxGeometry(1.2, 1.2, 1.2), 0x7f8c8d, x, 0.6, z + 1.4));
+    }
+  }
+  if (id === "kantin") {
+    for (let x = 20; x <= 80; x += 20) for (let z = 30; z <= 70; z += 20) {
+      add(mm(new THREE.CylinderGeometry(2, 2, 0.25, 12), 0xffffff, x, 1.1, z));
+      add(mm(new THREE.CylinderGeometry(0.2, 0.2, 1, 6), 0x7f8c8d, x, 0.5, z));
+      for (let k = 0; k < 4; k++) {
+        const a = k * Math.PI / 2;
+        add(mm(new THREE.BoxGeometry(0.8, 0.9, 0.8), 0xc0392b, x + Math.cos(a) * 2.6, 0.45, z + Math.sin(a) * 2.6));
+      }
+    }
+    add(mm(new THREE.BoxGeometry(60, 2, 2), 0xdddddd, 50, 1, H - 6));
+  }
+  if (id === "spor") {
+    for (let x = 14; x <= 86; x += 8) for (let z = 28; z <= 72; z += 12)
+      add(mm(new THREE.BoxGeometry(5, 0.15, 3), (x + z) % 2 ? 0x2ecc71 : 0x27ae60, x, 0.08, z));
+    for (let x = 10; x < W - 10; x += 12) {
+      add(mm(new THREE.BoxGeometry(6, 1.6, 1.2), 0x333333, x, 0.8, 4));
+      add(mm(new THREE.BoxGeometry(6, 0.4, 0.4), 0xe74c3c, x, 1.6, 4));
+    }
+  }
+}
+
+const shopper = makeChar(0xf5f5f5, "rookie", "Satıcı", { apron: true, hair: 0x6b4a2b });
+shopper.grp.position.set(SHOP.x, 0, SHOP.z);
+buildMap("koridor");
+
+// ---------- Entities ----------
+function upsertEnt(key, d, hostile) {
+  const rank = d.rank || "rookie", w = d.w || null;
   let e = ents[key];
   if (!e || e.rank !== rank) {
     if (e) removeChar(e.c);
-    const c = makeChar(d.c, rank, d.n);
-    e = ents[key] = { c, rank, tx: d.x, ty: d.y || 0, tz: d.z, tr: d.ry || 0, dead: false };
+    const c = makeChar(d.c, rank, d.n, { weapon: w, hostile });
+    e = ents[key] = { c, rank, tx: d.x, ty: d.y || 0, tz: d.z, tr: d.ry || 0, dead: false, w: null };
     c.grp.position.set(d.x, d.y || 0, d.z);
-    c.grp.rotation.y = d.ry || 0;
   }
+  if (e.w !== w) { setWeapon(e.c, w); e.w = w; }
   e.tx = d.x; e.ty = d.y || 0; e.tz = d.z; e.tr = d.ry || 0;
   e.dead = !!d.dead || d.hp <= 0;
   setHpBar(e.c, d.hp, d.mhp);
@@ -306,15 +417,16 @@ function animEnt(e, dt) {
   placeOv(e.c);
 }
 
-// My character
 function syncMe(d) {
   if (d.rank !== myRank) {
     removeChar(myChar);
-    myChar = makeChar(myColor, d.rank, myName);
+    myChar = makeChar(myColor, d.rank, myName, { weapon: myWeapon });
     myRank = d.rank;
   }
+  if (d.w !== myWeapon) { myWeapon = d.w; setWeapon(myChar, myWeapon); }
   me.en = d.en;
   me.dead = d.dead;
+  me.sc = d.sc;
   setHpBar(myChar, d.hp, d.mhp);
   $("cash").textContent = "$" + d.cash.toLocaleString("tr-TR");
   $("hpF").style.width = (d.hp / d.mhp * 100) + "%";
@@ -324,22 +436,31 @@ function syncMe(d) {
   $("rgF").style.width = d.rg + "%";
   $("rgT").textContent = "Rage " + d.rg;
   $("xpF").style.width = (d.xp / d.nxp * 100) + "%";
-  $("xpT").textContent = "Seviye " + d.lv + "  (" + d.xp + "/" + d.nxp + ")";
+  $("xpT").textContent = "Seviye " + d.lv + " (" + d.xp + "/" + d.nxp + ")";
   $("rank").textContent = RANK_NAME[d.rank];
   $("kills").textContent = "Kill: " + d.k;
 }
 
+// ---------- Actions ----------
 function jump() {
   if (started && !me.dead && me.y <= 0.001) me.vy = 8;
 }
-
 function attack() {
   if (!started || me.dead) return;
   const now = performance.now();
-  if (now - lastA < 450) return;
+  const cd = myWeapon && ITEMS[myWeapon] ? ITEMS[myWeapon].cd : 450;
+  if (now - lastA < cd) return;
   lastA = now;
   myChar.swing = 0.35;
   socket.emit("attack");
+}
+function spin() {
+  if (!started || me.dead) return;
+  const now = performance.now();
+  if (now - lastSpinC < 3000) return;
+  lastSpinC = now;
+  myChar.spin = 0.5;
+  socket.emit("spin");
 }
 
 function updateLocal(dt) {
@@ -353,14 +474,13 @@ function updateLocal(dt) {
   if (me.dead) L = 0;
   if (L > 1) { ax /= L; az /= L; }
   const moving = L > 0.1;
-
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
   const rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
   const mx = rx * ax + fx * az, mz = rz * ax + fz * az;
   const sprint = !!keys.KeyD && me.en > 0 && moving;
 
   if (moving) {
-    const sp = sprint ? 8.5 : 5;
+    const sp = (sprint ? 8.5 : 5) * (me.sc > 0 ? 1.6 : 1);
     me.x = clamp(me.x + mx * sp * dt, 1, W - 1);
     me.z = clamp(me.z + mz * sp * dt, 1, H - 1);
     me.ry = Math.atan2(mx, mz);
@@ -374,7 +494,6 @@ function updateLocal(dt) {
     sendT = 0;
     socket.emit("move", { x: me.x, y: me.y, z: me.z, ry: me.ry, sprint });
   }
-
   myChar.grp.position.set(me.x, me.y, me.z);
   myChar.grp.rotation.y = me.ry;
   myChar.grp.visible = !me.dead;
@@ -390,12 +509,16 @@ function updateCam(dt) {
   camera.lookAt(tx, ty, tz);
 }
 
+let nearShopState = false;
 function updateShop() {
   const near = started && !me.dead && Math.hypot(me.x - SHOP.x, me.z - SHOP.z) < 6.5;
-  $("shop").style.display = near ? "block" : "none";
+  if (near !== nearShopState) {
+    nearShopState = near;
+    $("mk").classList.toggle("hide", !near);
+  }
+  if (!near) $("shop").classList.add("hide");
 }
 
-// Floating damage text
 function floater(x, y, z, txt, color) {
   const el = document.createElement("div");
   el.className = "fl";
@@ -404,7 +527,6 @@ function floater(x, y, z, txt, color) {
   $("fx").appendChild(el);
   floaters.push({ el, x, y, z, life: 0.9 });
 }
-
 function updateFloaters(dt) {
   for (let i = floaters.length - 1; i >= 0; i--) {
     const f = floaters[i];
@@ -428,27 +550,85 @@ function news(t) {
   setTimeout(() => el.remove(), 4500);
 }
 
-function buy(item) { socket.emit("buy", item); }
-window.buy = buy;
+// ---------- Panels ----------
+window.buy = (id) => socket.emit("buy", id);
 
-// Loop
-let last = performance.now();
-function frame(t) {
-  requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (t - last) / 1000);
-  last = t;
-  if (started) { updateLocal(dt); updateShop(); }
-  for (const k in ents) animEnt(ents[k], dt);
-  updateCam(dt);
-  updateFloaters(dt);
-  renderer.render(scene, camera);
+function renderShop() {
+  $("shopBody").innerHTML = Object.entries(ITEMS).map(([id, it]) => {
+    const owned = it.kind === "weapon" && myInv[id] ? '<div class="eq">SAHİPSİN</div>' : "";
+    return `<div class="card2"><div>${it.name}</div><div class="badge">${it.cat}</div>${owned}<em>$${it.price}</em><button class="btn-l" onclick="buy('${id}')">Satın al</button></div>`;
+  }).join("");
 }
-requestAnimationFrame(frame);
 
-// ---------- Login ----------
+function renderInv() {
+  const body = $("invBody");
+  if (!invCat) {
+    body.innerHTML = CATS.map((c) => {
+      const n = Object.entries(ITEMS).filter(([, it]) => it.cat === c).reduce((s, [id]) => s + (myInv[id] || 0), 0);
+      return `<div class="card2" data-cat="${c}"><div>KLASÖR</div><em>${n}</em><div>${c}</div></div>`;
+    }).join("");
+  } else {
+    const items = Object.entries(ITEMS).filter(([id, it]) => it.cat === invCat && myInv[id] > 0);
+    const back = `<div class="card2" data-back="1"><div>← Geri</div><div class="badge">${invCat}</div></div>`;
+    const list = items.length ? items.map(([id, it]) => `
+      <div class="card2" data-id="${id}">
+        <div>${it.name}</div>
+        <em>x${myInv[id]}</em>
+        <div class="eq">${myWeapon === id ? "KUŞANILI" : ""}</div>
+        <div class="badge">${it.kind === "weapon" ? "Kuşan / çıkar" : "Kullan"}</div>
+      </div>`).join("") : '<div class="card2">Boş</div>';
+    body.innerHTML = back + list;
+  }
+}
+
+$("invBody").onclick = (e) => {
+  const c = e.target.closest("[data-cat]"), b = e.target.closest("[data-back]"), i = e.target.closest("[data-id]");
+  if (c) { invCat = c.dataset.cat; renderInv(); }
+  else if (b) { invCat = null; renderInv(); }
+  else if (i) {
+    const it = ITEMS[i.dataset.id];
+    socket.emit(it.kind === "weapon" ? "equip" : "use", i.dataset.id);
+  }
+};
+
+function toggleInv() {
+  if (!started) return;
+  const el = $("inv");
+  const open = el.classList.contains("hide");
+  el.classList.toggle("hide", !open);
+  invCat = null;
+  if (open) renderInv();
+}
+$("btnInv").onclick = toggleInv;
+$("mk").onclick = () => { $("shop").classList.remove("hide"); renderShop(); };
+document.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => $(b.dataset.close).classList.add("hide"));
+
+$("btnFs").onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+  else document.exitFullscreen?.();
+};
+
+// ---------- Login / rooms ----------
+function renderRooms() {
+  $("rooms").innerHTML = Object.entries(roomsData).map(([id, r]) =>
+    `<button class="rb${id === room ? " sel" : ""}" data-id="${id}">${r.name}<small>${r.count}/${r.cap}</small></button>`).join("");
+}
+$("rooms").onclick = (e) => {
+  const b = e.target.closest(".rb");
+  if (!b) return;
+  room = b.dataset.id;
+  renderRooms();
+};
+function refreshRooms() {
+  socket.emit("rooms", (d) => { roomsData = d || {}; renderRooms(); });
+}
+socket.on("connect", refreshRooms);
+setInterval(() => { if (!started) refreshRooms(); }, 2500);
+refreshRooms();
+
 function go(mode) {
   $("err").textContent = "";
-  socket.emit("auth", { mode, user: $("u").value.trim(), pass: $("p").value });
+  socket.emit("auth", { mode, room, user: $("u").value.trim(), pass: $("p").value });
 }
 $("quick").onclick = () => go("guest");
 $("login-btn").onclick = () => go("login");
@@ -456,33 +636,62 @@ $("reg-btn").onclick = () => go("register");
 $("p").addEventListener("keydown", (e) => { if (e.key === "Enter") go("login"); });
 socket.on("authErr", (m) => { $("err").textContent = m; });
 
+function leaveToLogin() {
+  socket.emit("leave");
+  started = false;
+  for (const k in keys) keys[k] = false;
+  Object.keys(ents).forEach((k) => { removeChar(ents[k].c); delete ents[k]; });
+  if (myChar) { removeChar(myChar); myChar = null; }
+  $("inv").classList.add("hide");
+  $("shop").classList.add("hide");
+  $("mk").classList.add("hide");
+  nearShopState = false;
+  $("hud").classList.add("hide");
+  $("dead").style.display = "none";
+  $("login").classList.remove("hide");
+  refreshRooms();
+}
+$("btnLeave").onclick = leaveToLogin;
+
 socket.on("authOk", (d) => {
   myId = d.id; myName = d.name; myColor = d.color; myRank = d.rank;
-  me = { x: d.x, y: 0, z: d.z, ry: 0, vy: 0, dead: false, en: 100 };
+  myWeapon = null; myInv = {};
+  ITEMS = d.items; room = d.room;
+  buildMap(d.room);
+  Object.keys(ents).forEach((k) => { removeChar(ents[k].c); delete ents[k]; });
+  if (myChar) removeChar(myChar);
   myChar = makeChar(myColor, myRank, myName);
+  me = { x: d.x, y: 0, z: d.z, ry: 0, vy: 0, dead: false, en: 100, sc: 0 };
   started = true;
-  $("login").style.display = "none";
-  $("hud").style.display = "block";
+  $("login").classList.add("hide");
+  $("hud").classList.remove("hide");
+  news(`${(roomsData[d.room] && roomsData[d.room].name) || "Oda"} odasına girdin`);
 });
 
 // ---------- Network ----------
+socket.on("me", (d) => {
+  myInv = d.inv || {};
+  if (!$("inv").classList.contains("hide")) renderInv();
+  if (!$("shop").classList.contains("hide")) renderShop();
+});
+
 socket.on("state", (s) => {
+  if (!started) return;
   const seen = {};
   for (const id in s.pl) {
     const d = s.pl[id];
     if (id === myId) { syncMe(d); continue; }
     seen["p" + id] = 1;
-    upsertEnt("p" + id, d);
+    upsertEnt("p" + id, d, false);
   }
   for (const n of s.nl) {
     seen["n" + n.id] = 1;
-    upsertEnt("n" + n.id, n);
+    upsertEnt("n" + n.id, n, true);
   }
   for (const k in ents) {
     if (!seen[k]) { removeChar(ents[k].c); delete ents[k]; }
   }
-  const b = $("board");
-  b.innerHTML = "<h4>SKOR</h4>" + s.top.map((p) =>
+  $("board").innerHTML = "<h4>SKOR</h4>" + s.top.map((p) =>
     `<div><span>${p.n.replace(/[<>]/g, "")}</span><b>${p.k}</b></div>`).join("");
 });
 
@@ -496,6 +705,11 @@ socket.on("swing", (id) => {
   if (id === myId) return;
   const e = ents["p" + id];
   if (e) e.c.swing = 0.35;
+});
+socket.on("spin", (id) => {
+  if (id === myId) return;
+  const e = ents["p" + id];
+  if (e) e.c.spin = 0.5;
 });
 socket.on("dead", (k) => {
   me.dead = true;
@@ -511,21 +725,28 @@ socket.on("respawn", (d) => {
 // ---------- Input ----------
 addEventListener("keydown", (e) => {
   if (!started) return;
+  if (e.target && e.target.tagName === "INPUT") return;
   if (e.code.startsWith("Arrow")) e.preventDefault();
   keys[e.code] = true;
-  if (e.code === "KeyA" && !e.repeat) attack();
-  if (e.code === "KeyD" && !e.repeat) jump();
+  if (e.repeat) return;
+  if (e.code === "KeyA") attack();
+  if (e.code === "KeyB") spin();
+  if (e.code === "KeyC") socket.emit("quickHeal");
+  if (e.code === "KeyD") jump();
+  if (e.code === "KeyE") toggleInv();
 });
 addEventListener("keyup", (e) => { keys[e.code] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 
-const btnA = $("btnA"), btnD = $("btnD");
-btnA.addEventListener("pointerdown", (e) => { e.preventDefault(); attack(); });
-btnD.addEventListener("pointerdown", (e) => { e.preventDefault(); keys.KeyD = true; jump(); });
+const pA = $("pA"), pB = $("pB"), pC = $("pC"), pD = $("pD");
+pA.addEventListener("pointerdown", (e) => { e.preventDefault(); attack(); });
+pB.addEventListener("pointerdown", (e) => { e.preventDefault(); spin(); });
+pC.addEventListener("pointerdown", (e) => { e.preventDefault(); if (started) socket.emit("quickHeal"); });
+pD.addEventListener("pointerdown", (e) => { e.preventDefault(); keys.KeyD = true; jump(); });
 const releaseD = () => { keys.KeyD = false; };
-btnD.addEventListener("pointerup", releaseD);
-btnD.addEventListener("pointercancel", releaseD);
-btnD.addEventListener("pointerleave", releaseD);
+pD.addEventListener("pointerup", releaseD);
+pD.addEventListener("pointercancel", releaseD);
+pD.addEventListener("pointerleave", releaseD);
 
 const joyEl = $("joy"), knob = $("knob");
 function moveJoy(e) {
@@ -561,6 +782,22 @@ addEventListener("pointermove", (e) => {
   }
 });
 addEventListener("pointerup", (e) => { if (drag && e.pointerId === drag.id) drag = null; });
+
+// ---------- Loop ----------
+let last = performance.now();
+function frame(t) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (t - last) / 1000);
+  last = t;
+  if (started) { updateLocal(dt); updateShop(); updateCam(dt); }
+  animChar(shopper, dt, false, false);
+  placeOv(shopper);
+  for (const k in ents) animEnt(ents[k], dt);
+  if (!started) updateCam(dt);
+  updateFloaters(dt);
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>
