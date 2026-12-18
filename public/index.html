@@ -1,763 +1,566 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Okul Kaos Arena</title>
+<title>School Arena</title>
 <style>
-  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; color: #fff; touch-action: none; }
-  canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: block; }
-  .ui { position: fixed; z-index: 5; }
-  .sbtn { display: inline-block; padding: 7px 10px; margin: 4px 4px 0 0; background: linear-gradient(180deg, rgba(58,68,90,.92), rgba(22,26,36,.92)); border: 1px solid rgba(255,255,255,.18); border-radius: 9px; font-size: 13px; font-weight: 700; color: #fff; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.08); }
-  .sbtn.on { background: linear-gradient(180deg, #4f9bff, #2362c9); border-color: #8cc0ff; }
-  #topleft { top: 8px; left: 8px; width: min(230px, 46vw); }
-  #money { font-size: 25px; font-weight: 800; color: #3ddc5a; text-shadow: 0 2px 0 #000; margin-bottom: 5px; letter-spacing: .3px; }
-  .bar { position: relative; height: 22px; margin-bottom: 5px; border-radius: 7px; background: #1a1d24; overflow: hidden; box-shadow: inset 0 0 0 2px #3d4452, 0 2px 4px rgba(0,0,0,.35); }
-  .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transition: width .15s linear; background-image: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0) 40%); }
-  .bar span { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; text-shadow: 0 1px 2px #000; }
-  #topright { top: 8px; right: 8px; width: min(190px, 46vw); text-align: right; }
-  #arena { font-size: 11px; opacity: .85; text-shadow: 0 1px 2px #000; letter-spacing: .5px; }
-  #lvl { font-size: 15px; font-weight: 800; text-shadow: 0 2px 2px #000; }
-  #rankTag { display: inline-block; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 5px; margin-left: 5px; vertical-align: middle; text-shadow: none; }
-  #rankTag.rookie { background: #4a5568; color: #cbd5e0; }
-  #rankTag.pro { background: linear-gradient(180deg,#5bc8ff,#2a7fd6); color: #fff; }
-  #rankTag.vip { background: linear-gradient(180deg,#ffe066,#e6a817); color: #3a2a00; box-shadow: 0 0 10px rgba(255,208,70,.8); }
-  #xp { height: 9px; border-radius: 5px; background: #333; overflow: hidden; margin: 4px 0; }
-  #xpf { height: 100%; width: 0; background: linear-gradient(90deg,#f1c40f,#ffdd55); transition: width .3s; }
-  #bountyHud { font-size: 12px; color: #ffb3b3; text-shadow: 0 1px 2px #000; min-height: 14px; font-weight: 600; }
-  #mm { top: 190px; left: 8px; width: 120px; height: 120px; border-radius: 10px; display: none; box-shadow: 0 0 0 2px #5b6578, 0 4px 10px rgba(0,0,0,.4); }
-  #right { display: flex; gap: 8px; }
-  .cbtn { min-width: 84px; padding: 8px 6px; background: linear-gradient(180deg, rgba(58,68,90,.92), rgba(22,26,36,.92)); border: 1px solid rgba(255,255,255,.18); border-radius: 11px; color: #fff; font-size: 12px; font-weight: 700; text-align: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
-  #pad { right: 10px; bottom: 10px; width: 200px; height: 200px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; }
-  .pbtn { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 22px; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.3), rgba(255,255,255,.1)); border: 2px solid rgba(255,255,255,.4); font-size: 28px; font-weight: 800; text-shadow: 0 2px 4px #000; box-shadow: 0 4px 10px rgba(0,0,0,.35); }
-  .pbtn small { font-size: 11px; opacity: .85; }
-  #joy { position: fixed; z-index: 5; left: 16px; bottom: 16px; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.16), rgba(255,255,255,.05)); border: 2px solid rgba(255,255,255,.3); }
-  #knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.65), rgba(255,255,255,.3)); border: 2px solid rgba(255,255,255,.6); }
-  @media (orientation: portrait) { #right { flex-direction: column; right: 10px; bottom: 225px; } }
-  @media (orientation: landscape) { #right { flex-direction: row; right: 222px; bottom: 14px; } }
-  #toast { position: fixed; z-index: 6; top: 26%; left: 0; right: 0; text-align: center; font-size: 19px; font-weight: 800; text-shadow: 0 2px 4px #000; pointer-events: none; opacity: 0; transition: opacity .4s; }
-  #flash { position: fixed; z-index: 4; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; background: rgba(255,0,0,0); transition: background .15s; }
-  .panel { position: fixed; z-index: 9; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(330px, 90vw); max-height: 80vh; overflow: auto; background: linear-gradient(180deg, rgba(22,25,35,.97), rgba(12,14,20,.97)); border: 1px solid rgba(255,255,255,.15); border-radius: 14px; padding: 14px; display: none; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
-  .panel.show { display: block; }
-  .panel h3 { margin: 0 0 10px; font-size: 18px; }
-  .row { padding: 8px; margin: 6px 0; border-radius: 8px; background: rgba(255,255,255,.06); font-size: 14px; }
-  .row.done { color: #7ed957; }
-  .row.bounty { color: #ff9b9b; font-weight: bold; }
-  #bagtext { white-space: pre-line; font-size: 14px; line-height: 1.6; margin-bottom: 8px; }
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#070a12;font-family:"Trebuchet MS",system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(#27324a,#070a12);z-index:10}
+.card{width:min(340px,90vw);background:rgba(20,26,40,.92);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:22px;text-align:center}
+.card h1{font:900 26px sans-serif;letter-spacing:2px;color:#ffd166;margin-bottom:14px}
+.card input{width:100%;padding:12px;margin:5px 0;border-radius:10px;border:1px solid #334;background:#0e1322;color:#fff;font-size:16px}
+.card button{cursor:pointer;border:0;border-radius:10px;padding:12px;font:800 15px sans-serif;color:#fff;background:#2c3e66;width:100%}
+.big{background:linear-gradient(#2ecc71,#1e8f4e)!important;font-size:18px!important;margin-bottom:12px}
+.row{display:flex;gap:8px;margin-top:6px}.row button{flex:1}
+.sep{font-size:12px;opacity:.6;margin:6px 0}
+#err{color:#ff7675;min-height:18px;margin-top:8px;font-size:13px}
+#hud{display:none}
+.ui{position:fixed;pointer-events:none}
+#stats{left:14px;top:14px;width:240px}
+#cash{font:900 28px sans-serif;color:#2ecc71;text-shadow:0 2px 6px #000;margin-bottom:8px}
+.bar{position:relative;height:18px;border-radius:9px;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.25);overflow:hidden;margin-bottom:6px}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:100%;transition:width .15s}
+.bar b{position:absolute;inset:0;text-align:center;font:700 12px/14px sans-serif;text-shadow:0 1px 2px #000}
+#hpF{background:linear-gradient(#ff5e57,#c0392b)}
+#enF{background:linear-gradient(#f4ff6b,#a6b800)}
+#rgF{background:linear-gradient(#ffa64d,#c05c00)}
+#xpF{background:linear-gradient(#7ee8ff,#2c8fd9)}
+#rank{display:inline-block;margin-top:4px;padding:3px 10px;border-radius:10px;background:rgba(0,0,0,.5);font:700 12px sans-serif;letter-spacing:1px}
+#kills{margin-left:8px;font:700 12px sans-serif;opacity:.8}
+#board{right:14px;top:14px;width:200px;background:rgba(0,0,0,.45);border-radius:12px;padding:10px 12px;font:13px sans-serif}
+#board h4{font-size:12px;letter-spacing:2px;color:#ffd166;margin-bottom:6px}
+#board div{display:flex;justify-content:space-between;margin:3px 0}
+#news{left:50%;top:14px;transform:translateX(-50%);width:min(420px,90vw);text-align:center}
+.nw{background:rgba(0,0,0,.6);border-radius:8px;padding:6px 10px;margin:4px 0;font:600 14px sans-serif;animation:fi .3s}
+@keyframes fi{from{opacity:0;transform:translateY(-6px)}}
+#hint{left:50%;bottom:8px;transform:translateX(-50%);font:12px sans-serif;opacity:.55;white-space:nowrap}
+#joy{position:fixed;left:24px;bottom:24px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.25)}
+#knob{position:absolute;left:35px;top:35px;width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.35);pointer-events:none}
+.btn{position:fixed;width:92px;height:92px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.35);font:900 16px sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:auto}
+#btnA{right:24px;bottom:30px}
+#btnD{right:126px;bottom:110px}
+#shop{position:fixed;right:14px;top:50%;transform:translateY(-50%);display:none;background:rgba(0,0,0,.65);border-radius:12px;padding:12px;width:200px}
+#shop h4{font-size:13px;color:#ffd166;margin-bottom:8px;text-align:center}
+#shop button{width:100%;margin:4px 0;padding:10px;border:0;border-radius:8px;background:#2c3e66;color:#fff;font:700 13px sans-serif;cursor:pointer}
+#dead{display:none;left:50%;top:40%;transform:translate(-50%,-50%);font:900 26px sans-serif;text-align:center;text-shadow:0 3px 8px #000}
+#flash{inset:0;background:rgba(255,0,0,0);transition:background .2s}
+#flash.on{background:rgba(255,0,0,.35)}
+#fx{inset:0}
+.fl{position:absolute;font:900 22px sans-serif;text-shadow:0 2px 4px #000;transform:translate(-50%,-50%)}
 </style>
 </head>
 <body>
-<div id="topleft" class="ui">
-  <div id="money">$0</div>
-  <div class="bar"><div class="fill" id="hpF" style="background:#e53935"></div><span id="hpT"></span></div>
-  <div class="bar"><div class="fill" id="enF" style="background:#d4e02a"></div><span id="enT"></span></div>
-  <div class="bar"><div class="fill" id="rgF" style="background:#8e9aa6"></div><span id="rgT"></span></div>
-  <span class="sbtn" id="btnBag">Çanta</span>
-  <span class="sbtn" id="btnMap">Harita</span>
-</div>
-<canvas id="mm" class="ui" width="120" height="120"></canvas>
-<div id="topright" class="ui">
-  <div id="arena">PUBLIC ARENA</div>
-  <div id="lvl">Lv 1<span id="rankTag" class="rookie">ÇAYLAK</span></div>
-  <div id="xp"><div id="xpf"></div></div>
-  <div id="bountyHud"></div>
-  <span class="sbtn" id="btnTasks">Görevler</span>
-  <span class="sbtn" id="btnCam">Kamera: Kilitli</span>
-  <span class="sbtn" id="btnNight">Gece</span>
-</div>
-<div id="right" class="ui">
-  <div class="cbtn" id="useHeal">Can iksiri</div>
-  <div class="cbtn" id="useEnergy">Enerji</div>
-  <div class="cbtn" id="useScoot">Scooter</div>
-</div>
-<div id="pad" class="ui">
-  <div class="pbtn" id="btnA">A<small>Vur</small></div>
-  <div class="pbtn" id="btnB">B<small>Koş</small></div>
-  <div class="pbtn" id="btnC">C<small>Zıpla</small></div>
-  <div class="pbtn" id="btnD">D<small>Güçlü</small></div>
-</div>
-<div id="joy"><div id="knob"></div></div>
-<div id="flash"></div>
-<div id="toast"></div>
-<div id="bag" class="panel ui">
-  <h3>Çanta</h3>
-  <div id="bagtext"></div>
-  <div id="baginv"></div>
-  <div style="text-align:right"><span class="sbtn" data-close>Kapat</span></div>
-</div>
-<div id="tasks" class="panel ui">
-  <h3>Görevler</h3>
-  <div id="tasklist"></div>
-  <div style="text-align:right"><span class="sbtn" data-close>Kapat</span></div>
+<canvas id="c"></canvas>
+
+<div id="login">
+  <div class="card">
+    <h1>SCHOOL ARENA</h1>
+    <button id="quick" class="big">HIZLI GİRİŞ</button>
+    <div class="sep">veya hesabın varsa</div>
+    <input id="u" maxlength="12" placeholder="Kullanıcı adı">
+    <input id="p" type="password" maxlength="40" placeholder="Şifre">
+    <div class="row"><button id="login-btn">Giriş</button><button id="reg-btn">Kayıt Ol</button></div>
+    <div id="err"></div>
+  </div>
 </div>
 
+<div id="hud">
+  <div id="stats" class="ui">
+    <div id="cash">$100</div>
+    <div class="bar"><i id="hpF"></i><b id="hpT"></b></div>
+    <div class="bar"><i id="enF"></i><b id="enT"></b></div>
+    <div class="bar"><i id="rgF"></i><b id="rgT"></b></div>
+    <div class="bar"><i id="xpF"></i><b id="xpT"></b></div>
+    <div><span id="rank"></span><span id="kills"></span></div>
+  </div>
+
+  <div id="board" class="ui"></div>
+  <div id="news" class="ui"></div>
+  <div id="hint" class="ui">Ok tuşları: hareket · A: vur · D: zıpla (basılı tut: koş) · Sürükle: kamera</div>
+  <div id="flash" class="ui"></div>
+  <div id="fx" class="ui"></div>
+  <div id="dead" class="ui"></div>
+
+  <div id="shop">
+    <h4>MARKET</h4>
+    <button onclick="buy('heal')">Can İksiri · $100</button>
+    <button onclick="buy('energy')">Enerji İçeceği · $80</button>
+  </div>
+
+  <div id="joy"><div id="knob"></div></div>
+  <div id="btnD" class="btn">ZIPLA<br>KOŞ</div>
+  <div id="btnA" class="btn">VUR</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="/socket.io/socket.io.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const s = io();
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const TAU = Math.PI * 2;
-const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const WORLD = 80;
-const DAY = 0x8fc8f0, NIGHT = 0x0b1020;
-const SHOP = [["heal", "Can iksiri", 100], ["energy", "Enerji içeceği", 80], ["scooter", "Scooter (8 sn)", 50]];
-const myName = (prompt("Adın?") || "Oyuncu").slice(0, 12);
+const socket = io();
+const W = 120, H = 120, SHOP = { x: 60, z: 20 };
+const RANK_NAME = { rookie: "ÇAYLAK", pro: "PRO", vip: "VIP" };
 
-let myId = null, me = null, bounty = null, playerCount = 0;
-let myInfo = { tasks: [], hits: 0, kills: 0, inv: { heal: 0, energy: 0, scooter: 0 } };
-let pos = null, facing = 0, vy = 0, onGround = true, localMoving = false;
-let camYaw = 0, shake = 0;
-let freeView = false, mapOn = false, night = false, sprintHeld = false;
-let joyX = 0, joyY = 0, joyId = null, lookId = null, lookLX = 0;
-let mouseLook = false, mLX = 0, atkT = 0, toastTimer = null, lastT = performance.now();
+let started = false, myId = null, myName = "", myColor = "#fff", myRank = "rookie", myChar = null;
+let camYaw = 0, lastA = 0, sendT = 0, drag = null;
+let me = { x: 60, y: 0, z: 60, ry: 0, vy: 0, dead: false, en: 100 };
 const keys = {};
-const avatars = {};
-const floats = [];
+const ents = {};
+const floaters = [];
+const joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 };
 
-// ---------- 3D sahne ----------
+// ---------- Three.js ----------
+const renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
-function makeSky(top, bottom) {
-  const cv = document.createElement("canvas");
-  cv.width = 2; cv.height = 256;
-  const g = cv.getContext("2d");
-  const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, top);
-  grad.addColorStop(1, bottom);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 2, 256);
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace || tex.colorSpace;
-  return tex;
-}
-const skyDay = makeSky("#bfe3ff", "#e9f6ff");
-const skyNight = makeSky("#060a18", "#1a2238");
-scene.background = skyDay;
-scene.fog = new THREE.Fog(DAY, 50, 125);
-const cam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 300);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-renderer.setSize(innerWidth, innerHeight);
-document.body.insertBefore(renderer.domElement, document.body.firstChild);
-addEventListener("resize", () => {
-  cam.aspect = innerWidth / innerHeight;
-  cam.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
-
-const hemi = new THREE.HemisphereLight(0xffffff, 0x556677, 1.0);
+scene.background = new THREE.Color(0xcfe3f2);
+scene.fog = new THREE.Fog(0xcfe3f2, 50, 150);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 300);
+camera.position.set(60, 6, 72);
+camera.lookAt(60, 1, 60);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x556677, 1.0));
 const sun = new THREE.DirectionalLight(0xffffff, 0.7);
-sun.position.set(30, 60, 20);
-scene.add(hemi, sun);
+sun.position.set(40, 80, 30);
+scene.add(sun);
 
-(function buildArena() {
-  const cv = document.createElement("canvas");
-  cv.width = 256; cv.height = 256;
-  const x = cv.getContext("2d");
-  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
-    x.fillStyle = (i + j) % 2 ? "#a3acbd" : "#8790a3";
-    x.fillRect(i * 32, j * 32, 32, 32);
-  }
-  const tex = new THREE.CanvasTexture(cv);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(WORLD / 4, WORLD / 4);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(WORLD, WORLD), new THREE.MeshLambertMaterial({ map: tex }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(WORLD / 2, 0, WORLD / 2);
-  scene.add(floor);
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+resize();
 
-  const wallMat = new THREE.MeshLambertMaterial({ color: 0x5b6578 });
-  const wall = (cx, cz, w, d) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 2.5, d), wallMat);
-    m.position.set(cx, 1.25, cz);
-    scene.add(m);
-  };
-  wall(WORLD / 2, -0.6, WORLD + 2.4, 1.2);
-  wall(WORLD / 2, WORLD + 0.6, WORLD + 2.4, 1.2);
-  wall(-0.6, WORLD / 2, 1.2, WORLD + 2.4);
-  wall(WORLD + 0.6, WORLD / 2, 1.2, WORLD + 2.4);
+function checkerTex() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  g.fillStyle = "#eef2f5"; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = "#4f77a0"; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(60, 60);
+  return t;
+}
 
-  const ring = new THREE.Mesh(new THREE.RingGeometry(9, 9.6, 56), new THREE.MeshBasicMaterial({ color: 0xf1c40f, side: THREE.DoubleSide }));
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.set(WORLD / 2, 0.02, WORLD / 2);
-  scene.add(ring);
+function labelSprite(text, color, w = 2.6, h = 0.65) {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 64;
+  const g = c.getContext("2d");
+  g.font = "bold 34px sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.lineWidth = 7; g.strokeStyle = "#000";
+  g.strokeText(text, 128, 34);
+  g.fillStyle = color;
+  g.fillText(text, 128, 34);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+  s.scale.set(w, h, 1);
+  return s;
+}
 
-  const postMat = new THREE.MeshLambertMaterial({ color: 0x2c3e50 });
-  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
-  for (const [px, pz] of [[-3, -3], [WORLD + 3, -3], [-3, WORLD + 3], [WORLD + 3, WORLD + 3]]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 7, 8), postMat);
-    post.position.set(px, 3.5, pz);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 8), lampMat);
-    lamp.position.set(px, 7.4, pz);
-    scene.add(post, lamp);
-  }
-
-  // Okul binası (backdrop) - arenanın kuzey tarafında
-  const brickMat = new THREE.MeshLambertMaterial({ color: 0xb5693f });
-  const winMat = new THREE.MeshLambertMaterial({ color: 0xaee0ff, emissive: 0x335577, emissiveIntensity: 0.4 });
-  const roofMat = new THREE.MeshLambertMaterial({ color: 0x333a46 });
-  const school = new THREE.Group();
-  const facade = new THREE.Mesh(new THREE.BoxGeometry(WORLD + 10, 16, 6), brickMat);
-  facade.position.set(WORLD / 2, 8, -6);
-  school.add(facade);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(WORLD + 12, 1.2, 8), roofMat);
-  roof.position.set(WORLD / 2, 16.6, -6);
-  school.add(roof);
-  for (let row = 0; row < 2; row++) {
-    for (let i = 0; i < 14; i++) {
-      const win = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.8, 0.3), winMat);
-      win.position.set(6 + i * 6, 5.5 + row * 5.5, -2.9);
-      school.add(win);
-    }
-  }
-  const doorMat = new THREE.MeshLambertMaterial({ color: 0x4b3321 });
-  const door = new THREE.Mesh(new THREE.BoxGeometry(4, 5, 0.4), doorMat);
-  door.position.set(WORLD / 2, 2.5, -2.8);
-  school.add(door);
-  scene.add(school);
-
-  // Ağaçlar ve banklar - oyun alanı kenarında
-  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x6b4226 });
-  const leafMat = new THREE.MeshLambertMaterial({ color: 0x4caf50 });
-  function tree(x, z) {
-    const g = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 3, 8), trunkMat);
-    trunk.position.y = 1.5;
-    const leaf = new THREE.Mesh(new THREE.SphereGeometry(2, 10, 8), leafMat);
-    leaf.position.y = 3.6;
-    leaf.scale.y = 1.15;
-    g.add(trunk, leaf);
-    g.position.set(x, 0, z);
-    scene.add(g);
-  }
-  const benchMat = new THREE.MeshLambertMaterial({ color: 0x3a3f4a });
-  function bench(x, z, ry) {
-    const g = new THREE.Group();
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.2, 0.8), benchMat);
-    seat.position.y = 0.9;
-    const back = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 0.15), benchMat);
-    back.position.set(0, 1.35, -0.32);
-    g.add(seat, back);
-    g.position.set(x, 0, z);
-    g.rotation.y = ry;
-    scene.add(g);
-  }
-  const edgeSpots = [[4, WORLD - 4], [WORLD - 4, WORLD - 4], [WORLD * 0.3, WORLD - 3], [WORLD * 0.7, WORLD - 3]];
-  for (const [tx, tz] of edgeSpots) tree(tx, tz);
-  bench(WORLD * 0.25, WORLD - 5, Math.PI);
-  bench(WORLD * 0.75, WORLD - 5, Math.PI);
-})();
-
-// ---------- Karakterler ----------
-function part(w, h, d, mat, x, y, z) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+function box(w, h, d, x, y, z, col = 0xbfc9d1) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: col }));
   m.position.set(x, y, z);
+  scene.add(m);
   return m;
 }
 
-function makeNameSprite() {
-  const cv = document.createElement("canvas");
-  cv.width = 256; cv.height = 128;
-  const tex = new THREE.CanvasTexture(cv);
-  tex.minFilter = THREE.LinearFilter;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
-  sp.scale.set(2.4, 1.2, 1);
-  sp.userData = { cv, tex, key: "" };
-  return sp;
-}
+// Map
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshLambertMaterial({ map: checkerTex() }));
+floor.rotation.x = -Math.PI / 2;
+floor.position.set(W / 2, 0, H / 2);
+scene.add(floor);
+box(W, 6, 1, W / 2, 3, 0);
+box(W, 6, 1, W / 2, 3, H);
+box(1, 6, H, 0, 3, H / 2);
+box(1, 6, H, W, 3, H / 2);
+for (let i = 6; i < W - 6; i += 5) { box(2.4, 3, 0.9, i, 1.5, 1.5, 0x5d6d7e); box(2.4, 3, 0.9, i, 1.5, H - 1.5, 0x5d6d7e); }
+for (let i = 6; i < H - 6; i += 5) { box(0.9, 3, 2.4, 1.5, 1.5, i, 0x5d6d7e); box(0.9, 3, 2.4, W - 1.5, 1.5, i, 0x5d6d7e); }
+box(6, 1.2, 2, SHOP.x, 0.6, SHOP.z + 1.2, 0x8d5524);
+const sign = labelSprite("MARKET", "#ffd166", 5, 1.3);
+sign.position.set(SHOP.x, 4.6, SHOP.z);
+scene.add(sign);
 
-function drawLabel(sp, name, hp, mhp, lv, rank) {
-  const key = name + "|" + hp + "|" + mhp + "|" + lv + "|" + rank;
-  if (sp.userData.key === key) return;
-  sp.userData.key = key;
-  const cv = sp.userData.cv, x = cv.getContext("2d");
-  x.clearRect(0, 0, cv.width, cv.height);
-  const text = (rank === "vip" ? "\u2654 " : "") + name + "  Lv" + lv;
-  x.font = "bold 26px Arial";
-  x.textAlign = "center";
-  x.lineWidth = 6; x.strokeStyle = "#000";
-  x.strokeText(text, 128, 40);
-  x.fillStyle = rank === "vip" ? "#ffd34d" : rank === "pro" ? "#7fd4ff" : "#fff";
-  x.fillText(text, 128, 40);
-  x.fillStyle = "#222";
-  x.fillRect(38, 66, 180, 22);
-  x.fillStyle = hp / mhp > 0.35 ? "#2ecc71" : "#e74c3c";
-  x.fillRect(38, 66, 180 * clamp(hp / mhp, 0, 1), 22);
-  sp.userData.tex.needsUpdate = true;
-}
+// Characters
+function makeChar(color, rank, name) {
+  const grp = new THREE.Group();
+  const M = (c) => new THREE.MeshLambertMaterial({ color: c });
+  const add = (geo, mat, x, y, z, parent = grp) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  };
+  const shirt = M(color), skin = M(0xf6cfa0), dark = M(0x2b1d14);
+  add(new THREE.BoxGeometry(0.9, 1, 0.5), shirt, 0, 1.5, 0);
+  add(new THREE.BoxGeometry(0.72, 0.72, 0.72), skin, 0, 2.35, 0);
+  add(new THREE.BoxGeometry(0.78, 0.26, 0.78), dark, 0, 2.66, 0);
+  add(new THREE.BoxGeometry(0.12, 0.12, 0.05), M(0x111111), -0.17, 2.38, 0.37);
+  add(new THREE.BoxGeometry(0.12, 0.12, 0.05), M(0x111111), 0.17, 2.38, 0.37);
 
-const HAIR_COLORS = [0x2b1b12, 0x1c1c1e, 0x5c3a21, 0x8a5a2b, 0x15100c];
+  const legs = [], arms = [];
+  for (const s of [-1, 1]) {
+    const lp = new THREE.Group();
+    lp.position.set(0.23 * s, 1, 0);
+    grp.add(lp);
+    add(new THREE.BoxGeometry(0.32, 1, 0.32), M(0x34495e), 0, -0.5, 0, lp);
+    legs.push(lp);
 
-function buildRankExtras(g, head, rank) {
-  if (rank === "vip") {
-    const crownMat = new THREE.MeshStandardMaterial({ color: 0xffd34d, emissive: 0x7a5900, emissiveIntensity: 0.5, metalness: 0.6, roughness: 0.3 });
-    const crown = new THREE.Group();
-    crown.add(part(0.5, 0.14, 0.5, crownMat, 0, 0.44, 0));
-    for (const a of [-0.18, 0, 0.18]) crown.add(part(0.09, 0.16, 0.09, crownMat, a, 0.58, 0));
-    head.add(crown);
-    const capeMat = new THREE.MeshLambertMaterial({ color: 0xb8102a, side: THREE.DoubleSide });
-    const cape = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.3), capeMat);
-    cape.position.set(0, 1.05, -0.26);
-    cape.rotation.x = 0.18;
-    g.add(cape);
-    const glowMat = new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.16, side: THREE.BackSide });
-    const glow = new THREE.Mesh(new THREE.SphereGeometry(1.15, 12, 10), glowMat);
-    glow.position.y = 1.2;
-    g.add(glow);
-    return { cape, crown, glow };
-  }
-  if (rank === "pro") {
-    const starMat = new THREE.MeshStandardMaterial({ color: 0x5bc8ff, emissive: 0x1a3a55, emissiveIntensity: 0.5, metalness: 0.4, roughness: 0.4 });
-    const badge = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), starMat);
-    badge.position.set(0, 1.2, 0.22);
-    g.add(badge);
-    return { badge };
-  }
-  return {};
-}
-
-function makeAvatar(p) {
-  const g = new THREE.Group();
-  const cloth = new THREE.MeshLambertMaterial({ color: p.c });
-  const skin = new THREE.MeshLambertMaterial({ color: 0xffd7a8 });
-  const dark = new THREE.MeshLambertMaterial({ color: 0x2b2f3a });
-  const wood = new THREE.MeshLambertMaterial({ color: 0x8b5a2b });
-  const hairMat = new THREE.MeshLambertMaterial({ color: HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)] });
-  const beltMat = new THREE.MeshLambertMaterial({ color: 0x20242c });
-
-  const legL = new THREE.Group(); legL.position.set(-0.18, 0.75, 0); legL.add(part(0.28, 0.75, 0.3, dark, 0, -0.375, 0));
-  const legR = new THREE.Group(); legR.position.set(0.18, 0.75, 0); legR.add(part(0.28, 0.75, 0.3, dark, 0, -0.375, 0));
-  const body = part(0.72, 0.82, 0.42, cloth, 0, 1.16, 0);
-  const belt = part(0.74, 0.12, 0.44, beltMat, 0, 0.78, 0);
-  const head = part(0.56, 0.56, 0.56, skin, 0, 1.86, 0);
-  head.add(
-    part(0.1, 0.1, 0.03, dark, -0.13, 0.05, 0.28),
-    part(0.1, 0.1, 0.03, dark, 0.13, 0.05, 0.28),
-    part(0.62, 0.18, 0.62, hairMat, 0, 0.3, 0),
-    part(0.2, 0.08, 0.64, hairMat, -0.21, 0.08, 0)
-  );
-  const armL = new THREE.Group(); armL.position.set(-0.5, 1.5, 0); armL.add(part(0.22, 0.7, 0.22, cloth, 0, -0.35, 0));
-  const armR = new THREE.Group(); armR.position.set(0.5, 1.5, 0);
-  armR.add(part(0.22, 0.7, 0.22, cloth, 0, -0.35, 0), part(0.08, 0.9, 0.08, wood, 0.02, -0.8, 0.12));
-  g.add(legL, legR, body, belt, head, armL, armR);
-
-  const extras = buildRankExtras(g, head, p.rank);
-
-  const label = makeNameSprite();
-  label.position.y = p.rank === "vip" ? 2.95 : 2.7;
-  g.add(label);
-  g.position.set(p.x, p.y, p.z);
-  scene.add(g);
-  return { g, legL, legR, armL, armR, label, head, extras, rank: p.rank || "rookie", color: p.c, t: 0, swingT: 0, tx: p.x, ty: p.y, tz: p.z, tr: p.ry };
-}
-
-function setAvatarRank(a, rank) {
-  if (a.rank === rank) return;
-  a.rank = rank;
-  if (a.extras.cape) a.g.remove(a.extras.cape);
-  if (a.extras.crown) a.head.remove(a.extras.crown);
-  if (a.extras.glow) a.g.remove(a.extras.glow);
-  if (a.extras.badge) a.g.remove(a.extras.badge);
-  a.extras = buildRankExtras(a.g, a.head, rank);
-  a.label.position.y = rank === "vip" ? 2.95 : 2.7;
-}
-
-function floatText(x, y, z, text, color) {
-  const cv = document.createElement("canvas");
-  cv.width = 128; cv.height = 64;
-  const c2 = cv.getContext("2d");
-  c2.font = "bold 40px Arial";
-  c2.textAlign = "center";
-  c2.lineWidth = 7; c2.strokeStyle = "#000";
-  c2.strokeText(text, 64, 46);
-  c2.fillStyle = color;
-  c2.fillText(text, 64, 46);
-  const tex = new THREE.CanvasTexture(cv);
-  tex.minFilter = THREE.LinearFilter;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
-  sp.position.set(x + (Math.random() - 0.5) * 0.6, y, z + (Math.random() - 0.5) * 0.6);
-  sp.scale.set(1.4, 0.7, 1);
-  scene.add(sp);
-  floats.push({ sp, life: 0.9 });
-}
-
-function updateFloats(dt) {
-  for (let i = floats.length - 1; i >= 0; i--) {
-    const f = floats[i];
-    f.life -= dt;
-    f.sp.position.y += dt * 1.4;
-    f.sp.material.opacity = Math.max(0, f.life);
-    if (f.life <= 0) {
-      scene.remove(f.sp);
-      f.sp.material.map.dispose();
-      f.sp.material.dispose();
-      floats.splice(i, 1);
+    const ap = new THREE.Group();
+    ap.position.set(0.62 * s, 1.95, 0);
+    grp.add(ap);
+    add(new THREE.BoxGeometry(0.28, 0.9, 0.28), shirt, 0, -0.45, 0, ap);
+    for (let i = -1; i <= 1; i++) {
+      const cl = add(new THREE.ConeGeometry(0.05, 0.38, 5), M(0xeeeeee), i * 0.08, -0.98, 0.08, ap);
+      cl.rotation.x = Math.PI - 0.35;
     }
+    arms.push(ap);
+  }
+
+  if (rank === "pro") add(new THREE.BoxGeometry(0.76, 0.12, 0.76), M(0xf1c40f), 0, 2.55, 0);
+  if (rank === "vip") {
+    add(new THREE.BoxGeometry(0.78, 0.22, 0.78), M(0xffd700), 0, 2.98, 0);
+    add(new THREE.BoxGeometry(0.9, 1.25, 0.08), M(0xc0392b), 0, 1.7, -0.3);
+    const ring = add(new THREE.TorusGeometry(0.7, 0.05, 6, 20), new THREE.MeshBasicMaterial({ color: 0xffd700 }), 0, 0.05, 0);
+    ring.rotation.x = Math.PI / 2;
+  }
+  scene.add(grp);
+
+  const ov = new THREE.Group();
+  const tag = labelSprite(name, rank === "vip" ? "#ffd700" : rank === "pro" ? "#7fd3ff" : "#ffffff");
+  tag.position.y = 3.6;
+  ov.add(tag);
+  const bg = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x111111 }));
+  bg.scale.set(1.4, 0.14, 1); bg.position.y = 3.3; ov.add(bg);
+  const fill = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x2ecc71 }));
+  fill.scale.set(1.4, 0.1, 1); fill.position.y = 3.3; ov.add(fill);
+  scene.add(ov);
+
+  return { grp, legs, arms, ov, fill, swing: 0, phase: 0 };
+}
+
+function removeChar(c) {
+  scene.remove(c.grp);
+  scene.remove(c.ov);
+}
+
+function setHpBar(c, hp, mhp) {
+  const f = clamp(hp / Math.max(1, mhp), 0, 1);
+  c.fill.scale.x = 1.4 * f;
+  c.fill.position.x = -0.7 * (1 - f);
+}
+
+function placeOv(c) {
+  c.ov.position.copy(c.grp.position);
+  c.ov.visible = c.grp.visible;
+}
+
+function animChar(c, dt, moving, air) {
+  c.phase += dt * (moving ? 10 : 2);
+  const sw = moving ? Math.sin(c.phase) * 0.9 : 0;
+  c.legs[0].rotation.x = air ? -0.5 : sw;
+  c.legs[1].rotation.x = air ? -0.5 : -sw;
+  if (c.swing > 0) {
+    c.swing -= dt;
+    const p = 1 - Math.max(0, c.swing) / 0.35;
+    c.arms[1].rotation.x = -2.3 * Math.sin(p * Math.PI);
+    c.arms[0].rotation.x = -0.8 * Math.sin(p * Math.PI);
+  } else {
+    c.arms[0].rotation.x = air ? -2.4 : -sw * 0.8;
+    c.arms[1].rotation.x = air ? -2.4 : sw * 0.8;
   }
 }
 
-function applyNight() {
-  scene.background = night ? skyNight : skyDay;
-  scene.fog.color.set(night ? NIGHT : DAY);
-  hemi.intensity = night ? 0.35 : 1.0;
-  sun.intensity = night ? 0.1 : 0.75;
+// Remote entities (players + NPCs)
+function upsertEnt(key, d) {
+  const rank = d.rank || "rookie";
+  let e = ents[key];
+  if (!e || e.rank !== rank) {
+    if (e) removeChar(e.c);
+    const c = makeChar(d.c, rank, d.n);
+    e = ents[key] = { c, rank, tx: d.x, ty: d.y || 0, tz: d.z, tr: d.ry || 0, dead: false };
+    c.grp.position.set(d.x, d.y || 0, d.z);
+    c.grp.rotation.y = d.ry || 0;
+  }
+  e.tx = d.x; e.ty = d.y || 0; e.tz = d.z; e.tr = d.ry || 0;
+  e.dead = !!d.dead || d.hp <= 0;
+  setHpBar(e.c, d.hp, d.mhp);
+  return e;
 }
 
-// ---------- Oyun mantığı (istemci) ----------
-function sprintOn() { return sprintHeld && me && me.en > 0; }
+function animEnt(e, dt) {
+  const g = e.c.grp, k = Math.min(1, dt * 10);
+  const dx = e.tx - g.position.x, dz = e.tz - g.position.z;
+  g.position.x += dx * k;
+  g.position.z += dz * k;
+  g.position.y += (e.ty - g.position.y) * k;
+  let da = e.tr - g.rotation.y;
+  da = Math.atan2(Math.sin(da), Math.cos(da));
+  g.rotation.y += da * k;
+  g.visible = !e.dead;
+  animChar(e.c, dt, Math.hypot(dx, dz) > 0.05, g.position.y > 0.05);
+  placeOv(e.c);
+}
 
-function attack(strong) {
-  const now = performance.now();
-  if (now - atkT < 420) return;
-  atkT = now;
-  const my = avatars[myId];
-  if (my) my.swingT = 0.3;
-  s.emit("attack", strong);
+// My character
+function syncMe(d) {
+  if (d.rank !== myRank) {
+    removeChar(myChar);
+    myChar = makeChar(myColor, d.rank, myName);
+    myRank = d.rank;
+  }
+  me.en = d.en;
+  me.dead = d.dead;
+  setHpBar(myChar, d.hp, d.mhp);
+  $("cash").textContent = "$" + d.cash.toLocaleString("tr-TR");
+  $("hpF").style.width = (d.hp / d.mhp * 100) + "%";
+  $("hpT").textContent = d.hp + "/" + d.mhp;
+  $("enF").style.width = d.en + "%";
+  $("enT").textContent = "Enerji " + d.en;
+  $("rgF").style.width = d.rg + "%";
+  $("rgT").textContent = "Rage " + d.rg;
+  $("xpF").style.width = (d.xp / d.nxp * 100) + "%";
+  $("xpT").textContent = "Seviye " + d.lv + "  (" + d.xp + "/" + d.nxp + ")";
+  $("rank").textContent = RANK_NAME[d.rank];
+  $("kills").textContent = "Kill: " + d.k;
 }
 
 function jump() {
-  if (pos && onGround) { vy = 8.5; onGround = false; }
+  if (started && !me.dead && me.y <= 0.001) me.vy = 8;
 }
 
-function update(dt) {
-  if (!pos) return;
-  const kx = ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0);
-  const kz = ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0);
-  const ix = clamp(kx + joyX, -1, 1);
-  const iz = clamp(kz - joyY, -1, 1);
-  const mag = Math.min(1, Math.hypot(ix, iz));
-  localMoving = mag > 0.05;
-  if (localMoving) {
-    const cs = Math.cos(camYaw), sn = Math.sin(camYaw);
-    let wx = ix * cs - iz * sn;
-    let wz = -ix * sn - iz * cs;
-    const len = Math.hypot(wx, wz) || 1;
-    wx /= len; wz /= len;
-    let sp = 7 * mag;
-    if (sprintOn()) sp *= 1.7;
-    if (me && me.sc > 0) sp *= 1.8;
-    pos.x = clamp(pos.x + wx * sp * dt, 1, WORLD - 1);
-    pos.z = clamp(pos.z + wz * sp * dt, 1, WORLD - 1);
-    facing = Math.atan2(wx, wz);
+function attack() {
+  if (!started || me.dead) return;
+  const now = performance.now();
+  if (now - lastA < 450) return;
+  lastA = now;
+  myChar.swing = 0.35;
+  socket.emit("attack");
+}
+
+function updateLocal(dt) {
+  let ax = 0, az = 0;
+  if (keys.ArrowLeft) ax -= 1;
+  if (keys.ArrowRight) ax += 1;
+  if (keys.ArrowUp || keys.KeyW) az += 1;
+  if (keys.ArrowDown || keys.KeyS) az -= 1;
+  ax += joy.x; az += joy.y;
+  let L = Math.hypot(ax, az);
+  if (me.dead) L = 0;
+  if (L > 1) { ax /= L; az /= L; }
+  const moving = L > 0.1;
+
+  const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
+  const rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
+  const mx = rx * ax + fx * az, mz = rz * ax + fz * az;
+  const sprint = !!keys.KeyD && me.en > 0 && moving;
+
+  if (moving) {
+    const sp = sprint ? 8.5 : 5;
+    me.x = clamp(me.x + mx * sp * dt, 1, W - 1);
+    me.z = clamp(me.z + mz * sp * dt, 1, H - 1);
+    me.ry = Math.atan2(mx, mz);
   }
-  vy -= 24 * dt;
-  pos.y += vy * dt;
-  if (pos.y <= 0) { pos.y = 0; vy = 0; onGround = true; }
-  else onGround = false;
-}
+  me.vy -= 22 * dt;
+  me.y += me.vy * dt;
+  if (me.y <= 0) { me.y = 0; me.vy = 0; }
 
-function updateCamera(dt) {
-  if (!pos) return;
-  if (!freeView) camYaw += angDiff(camYaw, facing + Math.PI) * Math.min(1, dt * 2.5);
-  const D = 9, HGT = 4.6;
-  const sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
-  shake *= 0.88;
-  const cx = clamp(pos.x + Math.sin(camYaw) * D, -1.5, WORLD + 1.5);
-  const cz = clamp(pos.z + Math.cos(camYaw) * D, -1.5, WORLD + 1.5);
-  cam.position.set(cx + sx, pos.y + HGT + sy, cz);
-  cam.lookAt(pos.x, pos.y + 1.3, pos.z);
-}
-
-function renderAvatars(dt) {
-  for (const id in avatars) {
-    const a = avatars[id];
-    let moving;
-    if (id === myId && pos) {
-      a.g.position.set(pos.x, pos.y, pos.z);
-      a.g.rotation.y = facing;
-      moving = localMoving;
-    } else {
-      const k = Math.min(1, dt * 12);
-      const dx = a.tx - a.g.position.x, dz = a.tz - a.g.position.z;
-      a.g.position.x += dx * k;
-      a.g.position.y += (a.ty - a.g.position.y) * k;
-      a.g.position.z += dz * k;
-      a.g.rotation.y += angDiff(a.g.rotation.y, a.tr) * Math.min(1, dt * 10);
-      moving = Math.hypot(dx, dz) > 0.08;
-    }
-    a.t += dt * (moving ? 9 : 2);
-    const sw = moving ? 0.8 : 0.04;
-    a.legL.rotation.x = Math.sin(a.t) * sw;
-    a.legR.rotation.x = -Math.sin(a.t) * sw;
-    a.armL.rotation.x = -Math.sin(a.t) * sw;
-    if (a.swingT > 0) {
-      a.swingT -= dt;
-      const k2 = 1 - Math.max(0, a.swingT) / 0.3;
-      a.armR.rotation.x = -1.9 * Math.sin(k2 * Math.PI);
-    } else {
-      a.armR.rotation.x = Math.sin(a.t) * sw;
-    }
+  sendT += dt;
+  if (sendT >= 0.05) {
+    sendT = 0;
+    socket.emit("move", { x: me.x, y: me.y, z: me.z, ry: me.ry, sprint });
   }
+
+  myChar.grp.position.set(me.x, me.y, me.z);
+  myChar.grp.rotation.y = me.ry;
+  myChar.grp.visible = !me.dead;
+  animChar(myChar, dt, moving, me.y > 0.05);
+  placeOv(myChar);
 }
 
-// ---------- Harita ----------
-const mm = $("mm"), mg = mm.getContext("2d");
-function drawMap() {
-  mg.fillStyle = "rgba(0,0,0,.5)";
-  mg.fillRect(0, 0, 120, 120);
-  for (const id in avatars) {
-    const a = avatars[id];
-    const x = clamp(a.g.position.x / WORLD, 0, 1) * 120;
-    const y = clamp(a.g.position.z / WORLD, 0, 1) * 120;
-    mg.fillStyle = id === myId ? "#ffffff" : (bounty && bounty.id === id ? "#ff4d4d" : a.color);
-    mg.beginPath();
-    mg.arc(x, y, id === myId ? 4 : 3, 0, TAU);
-    mg.fill();
+function updateCam(dt) {
+  const tx = me.x, ty = me.y + 1.4, tz = me.z;
+  const d = 8, h = 3.4;
+  const want = new THREE.Vector3(tx + Math.sin(camYaw) * d, ty + h, tz + Math.cos(camYaw) * d);
+  camera.position.lerp(want, Math.min(1, dt * 8));
+  camera.lookAt(tx, ty, tz);
+}
+
+function updateShop() {
+  const near = started && !me.dead && Math.hypot(me.x - SHOP.x, me.z - SHOP.z) < 6.5;
+  $("shop").style.display = near ? "block" : "none";
+}
+
+// Floating damage text
+function floater(x, y, z, txt, color) {
+  const el = document.createElement("div");
+  el.className = "fl";
+  el.textContent = txt;
+  el.style.color = color;
+  $("fx").appendChild(el);
+  floaters.push({ el, x, y, z, life: 0.9 });
+}
+
+function updateFloaters(dt) {
+  for (let i = floaters.length - 1; i >= 0; i--) {
+    const f = floaters[i];
+    f.life -= dt;
+    f.y += dt * 1.6;
+    if (f.life <= 0) { f.el.remove(); floaters.splice(i, 1); continue; }
+    const v = new THREE.Vector3(f.x, f.y, f.z).project(camera);
+    f.el.style.left = ((v.x * 0.5 + 0.5) * innerWidth) + "px";
+    f.el.style.top = ((-v.y * 0.5 + 0.5) * innerHeight) + "px";
+    f.el.style.opacity = Math.min(1, f.life * 2);
   }
 }
 
-// ---------- HUD, görevler, çanta ----------
-function setBar(id, ratio, label) {
-  $(id + "F").style.width = clamp(ratio, 0, 1) * 100 + "%";
-  $(id + "T").textContent = label;
+function news(t) {
+  const box = $("news");
+  const el = document.createElement("div");
+  el.className = "nw";
+  el.textContent = t;
+  box.prepend(el);
+  while (box.children.length > 4) box.lastChild.remove();
+  setTimeout(() => el.remove(), 4500);
 }
 
-function updateHud() {
-  if (!me) return;
-  $("money").textContent = "$" + me.cash;
-  setBar("hp", me.hp / me.mhp, me.hp + " / " + me.mhp);
-  setBar("en", me.en / 100, String(me.en));
-  setBar("rg", me.rg / 100, String(me.rg));
-  const tag = $("rankTag");
-  const rk = myInfo.rank || "rookie";
-  tag.className = rk;
-  tag.textContent = rk === "vip" ? "VIP" : rk === "pro" ? "PRO" : "ÇAYLAK";
-  $("lvl").firstChild.textContent = "Lv " + me.lv + "  " + myName + " ";
-  $("xpf").style.width = clamp(me.xp / me.nxp, 0, 1) * 100 + "%";
-  $("bountyHud").textContent = bounty ? (bounty.id === myId ? "Kafa avı: SEN hedefsin!" : "Kafa avı: " + bounty.name) : "";
-  $("btnD").style.opacity = me.rg >= 50 ? "1" : "0.55";
-  const inv = myInfo.inv || {};
-  $("useHeal").textContent = "Can iksiri ×" + (inv.heal || 0);
-  $("useEnergy").textContent = "Enerji ×" + (inv.energy || 0);
-  $("useScoot").textContent = "Scooter ×" + (inv.scooter || 0);
-  $("bagtext").textContent =
-    "Level: " + me.lv + "\nXP: " + me.xp + " / " + me.nxp +
-    "\nPara: " + me.cash + "$" +
-    "\nVuruş: " + myInfo.hits + "   Öldürme: " + myInfo.kills +
-    (me.sc > 0 ? "\nScooter aktif: " + Math.ceil(me.sc / 1000) + " sn" : "");
-  $("arena").textContent = "PUBLIC ARENA · " + playerCount + " oyuncu";
-}
+function buy(item) { socket.emit("buy", item); }
+window.buy = buy;
 
-function renderTasks() {
-  const box = $("tasklist");
-  box.textContent = "";
-  const addRow = (text, cls) => {
-    const d = document.createElement("div");
-    d.className = "row" + (cls ? " " + cls : "");
-    d.textContent = text;
-    box.appendChild(d);
-  };
-  addRow(bounty ? "Kafa avı: " + bounty.name + "  (öldür: 300$ + 150 XP)" : "Kafa avı: yok (2+ oyuncu gerekli)", "bounty");
-  for (const t of myInfo.tasks || []) {
-    addRow((t.done ? "✔ " : "") + t.t + "  " + t.progress + "/" + t.goal + "  · " + t.reward + "$", t.done ? "done" : "");
-  }
-}
-
-function renderBag() {
-  const box = $("baginv");
-  box.textContent = "";
-  const inv = myInfo.inv || {};
-  for (const [key, name, price] of SHOP) {
-    const row = document.createElement("div");
-    row.className = "row";
-    row.textContent = name + " · " + price + "$ · sahip: " + (inv[key] || 0);
-    const buy = document.createElement("span");
-    buy.className = "sbtn"; buy.textContent = "Satın al";
-    buy.onclick = () => s.emit("buy", key);
-    const use = document.createElement("span");
-    use.className = "sbtn"; use.textContent = "Kullan";
-    use.onclick = () => s.emit("use", key);
-    row.appendChild(document.createElement("br"));
-    row.appendChild(buy);
-    row.appendChild(use);
-    box.appendChild(row);
-  }
-}
-
-function toast(text) {
-  const t = $("toast");
-  t.textContent = text;
-  t.style.opacity = "1";
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.style.opacity = "0"; }, 2200);
-}
-
-function flash(alpha, ms) {
-  const f = $("flash");
-  f.style.background = "rgba(255,0,0," + alpha + ")";
-  setTimeout(() => { f.style.background = "rgba(255,0,0,0)"; }, ms);
-}
-
-// ---------- Girdi ----------
-function uiHit(el) { return !!(el && el.closest && el.closest(".ui")); }
-
-const joyEl = $("joy"), knobEl = $("knob");
-function setJoy(px, py) {
-  const r = joyEl.getBoundingClientRect();
-  const R = 42;
-  let dx = px - (r.left + r.width / 2), dy = py - (r.top + r.height / 2);
-  const len = Math.hypot(dx, dy);
-  if (len > R) { dx = dx / len * R; dy = dy / len * R; }
-  joyX = dx / R; joyY = dy / R;
-  knobEl.style.transform = "translate(" + dx + "px," + dy + "px)";
-}
-function resetJoy() {
-  joyX = 0; joyY = 0;
-  knobEl.style.transform = "translate(0px,0px)";
-}
-
-addEventListener("touchstart", (e) => {
-  for (const t of e.changedTouches) {
-    if (uiHit(t.target)) continue;
-    if (joyId === null && t.clientX < innerWidth * 0.5 && t.clientY > innerHeight * 0.25) {
-      joyId = t.identifier;
-      setJoy(t.clientX, t.clientY);
-    } else if (lookId === null) {
-      lookId = t.identifier;
-      lookLX = t.clientX;
-    }
-  }
-}, { passive: true });
-
-addEventListener("touchmove", (e) => {
-  for (const t of e.changedTouches) {
-    if (t.identifier === joyId) setJoy(t.clientX, t.clientY);
-    else if (t.identifier === lookId) {
-      if (freeView) camYaw -= (t.clientX - lookLX) * 0.009;
-      lookLX = t.clientX;
-    }
-  }
-}, { passive: true });
-
-function endTouch(e) {
-  for (const t of e.changedTouches) {
-    if (t.identifier === joyId) { joyId = null; resetJoy(); }
-    if (t.identifier === lookId) lookId = null;
-  }
-}
-addEventListener("touchend", endTouch, { passive: true });
-addEventListener("touchcancel", endTouch, { passive: true });
-
-addEventListener("mousedown", (e) => {
-  if (freeView && !uiHit(e.target)) { mouseLook = true; mLX = e.clientX; }
-});
-addEventListener("mousemove", (e) => {
-  if (mouseLook) { camYaw -= (e.clientX - mLX) * 0.009; mLX = e.clientX; }
-});
-addEventListener("mouseup", () => { mouseLook = false; });
-
-addEventListener("keydown", (e) => {
-  keys[e.code] = true;
-  if (e.code === "Space") { e.preventDefault(); attack(false); }
-  else if (e.code === "KeyQ") attack(true);
-  else if (e.code === "KeyC" && !e.repeat) jump();
-  else if (e.code === "ShiftLeft" || e.code === "ShiftRight") sprintHeld = true;
-});
-addEventListener("keyup", (e) => {
-  keys[e.code] = false;
-  if (e.code === "ShiftLeft" || e.code === "ShiftRight") sprintHeld = false;
-});
-
-function hold(el, down, up) {
-  el.addEventListener("pointerdown", (e) => { e.preventDefault(); down(); });
-  if (up) {
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
-    el.addEventListener("pointerleave", up);
-  }
-}
-hold($("btnA"), () => attack(false));
-hold($("btnB"), () => { sprintHeld = true; }, () => { sprintHeld = false; });
-hold($("btnC"), () => jump());
-hold($("btnD"), () => attack(true));
-
-$("useHeal").onclick = () => s.emit("use", "heal");
-$("useEnergy").onclick = () => s.emit("use", "energy");
-$("useScoot").onclick = () => s.emit("use", "scooter");
-
-function togglePanel(id) { $(id).classList.toggle("show"); }
-$("btnBag").onclick = () => togglePanel("bag");
-$("btnTasks").onclick = () => togglePanel("tasks");
-$("btnMap").onclick = () => {
-  mapOn = !mapOn;
-  $("mm").style.display = mapOn ? "block" : "none";
-  $("btnMap").classList.toggle("on", mapOn);
-};
-$("btnCam").onclick = () => {
-  freeView = !freeView;
-  $("btnCam").textContent = freeView ? "Kamera: Serbest" : "Kamera: Kilitli";
-  $("btnCam").classList.toggle("on", freeView);
-  toast("[OYUN]: Serbest bakış " + (freeView ? "AÇIK" : "KAPALI"));
-};
-$("btnNight").onclick = () => {
-  night = !night;
-  $("btnNight").classList.toggle("on", night);
-  applyNight();
-};
-document.querySelectorAll("[data-close]").forEach((b) => {
-  b.onclick = () => b.closest(".panel").classList.remove("show");
-});
-
-// ---------- Sunucu bağlantısı ----------
-s.on("connect", () => s.emit("join", { name: myName }));
-s.on("disconnect", () => toast("Bağlantı koptu, yeniden bağlanılıyor..."));
-s.on("init", (d) => { myId = d.id; bounty = d.bounty; renderTasks(); });
-s.on("state", (st) => {
-  playerCount = Object.keys(st).length;
-  for (const id in st) {
-    const p = st[id];
-    let a = avatars[id];
-    if (!a) a = avatars[id] = makeAvatar(p);
-    a.tx = p.x; a.ty = p.y; a.tz = p.z; a.tr = p.ry; a.color = p.c;
-    setAvatarRank(a, p.rank || "rookie");
-    drawLabel(a.label, p.n, p.hp, p.mhp, p.lv, p.rank);
-    if (id === myId) {
-      me = p;
-      if (!pos) pos = { x: p.x, y: p.y, z: p.z };
-    }
-  }
-  for (const id in avatars) {
-    if (!st[id]) { scene.remove(avatars[id].g); delete avatars[id]; }
-  }
-  updateHud();
-});
-s.on("me", (info) => { myInfo = info; renderTasks(); renderBag(); updateHud(); });
-s.on("bounty", (b) => {
-  bounty = b;
-  renderTasks();
-  updateHud();
-  if (b) toast("Yeni kafa avı: " + b.name);
-});
-s.on("news", (t) => toast(t));
-s.on("levelup", (lv) => toast("Level " + lv + "! Can yenilendi, maksimum can arttı"));
-s.on("respawn", (p) => {
-  if (pos) { pos.x = p.x; pos.z = p.z; pos.y = 0; vy = 0; onGround = true; }
-});
-s.on("death", (by) => { shake = 0.9; flash(0.5, 500); toast("Öldün! " + by + " seni yendi"); });
-s.on("hurt", () => { shake = Math.max(shake, 0.35); flash(0.25, 180); });
-s.on("dmg", (d) => floatText(d.x, d.y, d.z, "-" + d.v, d.big ? "#ffb300" : "#ff5252"));
-s.on("swing", (id) => { if (id !== myId && avatars[id]) avatars[id].swingT = 0.3; });
-
-// Hareketi saniyede 20 kez sunucuya gönder
-setInterval(() => {
-  if (!pos) return;
-  s.emit("move", { x: pos.x, y: pos.y, z: pos.z, ry: facing, sprint: !!sprintOn() });
-}, 50);
-
-// ---------- Döngü ----------
-function frame(now) {
+// Loop
+let last = performance.now();
+function frame(t) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - lastT) / 1000);
-  lastT = now;
-  update(dt);
-  renderAvatars(dt);
-  updateFloats(dt);
-  updateCamera(dt);
-  if (mapOn) drawMap();
-  renderer.render(scene, cam);
+  const dt = Math.min(0.05, (t - last) / 1000);
+  last = t;
+  if (started) { updateLocal(dt); updateShop(); }
+  for (const k in ents) animEnt(ents[k], dt);
+  updateCam(dt);
+  updateFloaters(dt);
+  renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
+
+// ---------- Login ----------
+function go(mode) {
+  $("err").textContent = "";
+  socket.emit("auth", { mode, user: $("u").value.trim(), pass: $("p").value });
+}
+$("quick").onclick = () => go("guest");
+$("login-btn").onclick = () => go("login");
+$("reg-btn").onclick = () => go("register");
+$("p").addEventListener("keydown", (e) => { if (e.key === "Enter") go("login"); });
+socket.on("authErr", (m) => { $("err").textContent = m; });
+
+socket.on("authOk", (d) => {
+  myId = d.id; myName = d.name; myColor = d.color; myRank = d.rank;
+  me = { x: d.x, y: 0, z: d.z, ry: 0, vy: 0, dead: false, en: 100 };
+  myChar = makeChar(myColor, myRank, myName);
+  started = true;
+  $("login").style.display = "none";
+  $("hud").style.display = "block";
+});
+
+// ---------- Network ----------
+socket.on("state", (s) => {
+  const seen = {};
+  for (const id in s.pl) {
+    const d = s.pl[id];
+    if (id === myId) { syncMe(d); continue; }
+    seen["p" + id] = 1;
+    upsertEnt("p" + id, d);
+  }
+  for (const n of s.nl) {
+    seen["n" + n.id] = 1;
+    upsertEnt("n" + n.id, n);
+  }
+  for (const k in ents) {
+    if (!seen[k]) { removeChar(ents[k].c); delete ents[k]; }
+  }
+  const b = $("board");
+  b.innerHTML = "<h4>SKOR</h4>" + s.top.map((p) =>
+    `<div><span>${p.n.replace(/[<>]/g, "")}</span><b>${p.k}</b></div>`).join("");
+});
+
+socket.on("hit", (d) => floater(d.x, d.y, d.z, (d.crit ? "KRİTİK " : "") + "-" + d.v, d.crit ? "#ffd166" : "#fff"));
+socket.on("hurt", () => {
+  $("flash").classList.add("on");
+  setTimeout(() => $("flash").classList.remove("on"), 180);
+});
+socket.on("news", news);
+socket.on("swing", (id) => {
+  if (id === myId) return;
+  const e = ents["p" + id];
+  if (e) e.c.swing = 0.35;
+});
+socket.on("dead", (k) => {
+  me.dead = true;
+  const el = $("dead");
+  el.style.display = "block";
+  el.innerHTML = "Öldün<br><small>" + k + " seni yendi · 3 sn sonra doğuyorsun</small>";
+});
+socket.on("respawn", (d) => {
+  me.x = d.x; me.z = d.z; me.y = 0; me.vy = 0; me.dead = false;
+  $("dead").style.display = "none";
+});
+
+// ---------- Input ----------
+addEventListener("keydown", (e) => {
+  if (!started) return;
+  if (e.code.startsWith("Arrow")) e.preventDefault();
+  keys[e.code] = true;
+  if (e.code === "KeyA" && !e.repeat) attack();
+  if (e.code === "KeyD" && !e.repeat) jump();
+});
+addEventListener("keyup", (e) => { keys[e.code] = false; });
+addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+
+const btnA = $("btnA"), btnD = $("btnD");
+btnA.addEventListener("pointerdown", (e) => { e.preventDefault(); attack(); });
+btnD.addEventListener("pointerdown", (e) => { e.preventDefault(); keys.KeyD = true; jump(); });
+const releaseD = () => { keys.KeyD = false; };
+btnD.addEventListener("pointerup", releaseD);
+btnD.addEventListener("pointercancel", releaseD);
+btnD.addEventListener("pointerleave", releaseD);
+
+const joyEl = $("joy"), knob = $("knob");
+function moveJoy(e) {
+  let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy;
+  const L = Math.hypot(dx, dy), R = 55;
+  if (L > R) { dx *= R / L; dy *= R / L; }
+  joy.x = dx / R;
+  joy.y = -dy / R;
+  knob.style.transform = `translate(${dx}px,${dy}px)`;
+}
+joyEl.addEventListener("pointerdown", (e) => {
+  joy.id = e.pointerId;
+  const r = joyEl.getBoundingClientRect();
+  joy.cx = r.left + r.width / 2;
+  joy.cy = r.top + r.height / 2;
+  joyEl.setPointerCapture(e.pointerId);
+  moveJoy(e);
+});
+joyEl.addEventListener("pointermove", (e) => { if (e.pointerId === joy.id) moveJoy(e); });
+const endJoy = (e) => {
+  if (e.pointerId !== joy.id) return;
+  joy.id = null; joy.x = 0; joy.y = 0;
+  knob.style.transform = "translate(0,0)";
+};
+joyEl.addEventListener("pointerup", endJoy);
+joyEl.addEventListener("pointercancel", endJoy);
+
+renderer.domElement.addEventListener("pointerdown", (e) => { drag = { id: e.pointerId, x: e.clientX }; });
+addEventListener("pointermove", (e) => {
+  if (drag && e.pointerId === drag.id) {
+    camYaw -= (e.clientX - drag.x) * 0.008;
+    drag.x = e.clientX;
+  }
+});
+addEventListener("pointerup", (e) => { if (drag && e.pointerId === drag.id) drag = null; });
 </script>
 </body>
 </html>
